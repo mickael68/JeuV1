@@ -199,7 +199,7 @@ public static partial class EchoesMapGenerator
         _models = new Dictionary<string, GameObject>();
         ResetBoxMeshes();
         _skipRealistic = false; _realisticPrepared = false; _generatorMarked = false;
-        ResetImpostors();
+        ResetImpostors(); _clusterFixed.Clear();
         EnsureItems(); // fiches et modèles des objets ramassables
         EnsureCaveNotes();
         _rng = new System.Random(Seed);
@@ -608,6 +608,13 @@ public static partial class EchoesMapGenerator
 
         float scale = Mathf.Min(fit.x / Mathf.Max(wx, 0.01f), fit.z / Mathf.Max(wz, 0.01f));
         if (fit.y > 0.05f) scale = Mathf.Min(scale, fit.y / Mathf.Max(b.size.y, 0.01f) * 1.25f);
+        // Meubles Poly Haven : modélisés à taille réelle. Les tailles demandées viennent des anciens modèles low poly
+        // (ex. banc bas sans dossier) : on reste proche de la taille réelle au lieu de rapetisser l'objet.
+        if (real != null && !RealisticNature.Contains(phId))
+        {
+            float ns = Mathf.Abs(asset.transform.localScale.x);
+            scale = Mathf.Clamp(scale, ns * 0.85f, ns * 1.2f);
+        }
 
         go.name = Path.GetFileName(path);
         go.transform.localScale = Vector3.one * scale;
@@ -635,15 +642,57 @@ public static partial class EchoesMapGenerator
             string n = r.name.ToLowerInvariant();
             if (n.Contains("_rust") || n.Contains("_aged")) hasVariant = true; else hasPlain = true;
         }
-        if (!(hasPlain && hasVariant)) return;
-        if (PrefabUtility.IsPartOfPrefabInstance(go)) PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-        foreach (var r in parts)
+        if (hasPlain && hasVariant)
         {
-            if (r == null) continue; // déjà détruit avec son parent
-            string n = r.name.ToLowerInvariant();
-            if (n.Contains("_rust") || n.Contains("_aged")) Object.DestroyImmediate(r.gameObject);
+            if (PrefabUtility.IsPartOfPrefabInstance(go)) PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (var r in parts)
+            {
+                if (r == null) continue; // déjà détruit avec son parent
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("_rust") || n.Contains("_aged")) Object.DestroyImmediate(r.gameObject);
+            }
         }
+        KeepMainCluster(go);
     }
+
+    /// Certains modèles rangent plusieurs variantes côte à côte (classeur ouvert/fermé, deux valises, touffes de mousse,
+    /// niveaux de détail…) : leur boîte englobante couvre tout, et la mise à l'échelle rend l'objet minuscule.
+    /// On ne garde que le groupe de pièces qui se touchent autour de la plus grande.
+    static void KeepMainCluster(GameObject go)
+    {
+        if (go.GetComponentInChildren<LODGroup>() != null) return;
+        if (go.name.StartsWith("book_encyclopedia")) return; // rangée de livres espacés : c'est voulu
+        var rs = new List<Renderer>(go.GetComponentsInChildren<Renderer>());
+        if (rs.Count < 2 || !TryBounds(go, out var all)) return;
+        Renderer main = rs[0];
+        foreach (var r in rs) if (r.bounds.size.sqrMagnitude > main.bounds.size.sqrMagnitude) main = r;
+        float tol = 0.03f * main.bounds.size.magnitude + 0.005f;
+        var cluster = main.bounds; cluster.Expand(tol * 2f);
+        var keep = new HashSet<Renderer> { main };
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (var r in rs)
+                if (!keep.Contains(r) && cluster.Intersects(r.bounds)) { keep.Add(r); cluster.Encapsulate(r.bounds); cluster.Expand(0f); grew = true; }
+        }
+        if (keep.Count == rs.Count) return;
+        var kept = main.bounds; foreach (var r in keep) kept.Encapsulate(r.bounds);
+        if (kept.size.magnitude > all.size.magnitude * 0.85f) return; // les pièces à part sont petites : rien à gagner
+        if (PrefabUtility.IsPartOfPrefabInstance(go)) PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        int removed = 0;
+        foreach (var r in rs)
+        {
+            if (r == null || keep.Contains(r)) continue;
+            bool holdsKept = false;
+            foreach (var k in keep) if (k != null && k.transform.IsChildOf(r.transform)) { holdsKept = true; break; }
+            if (holdsKept) Object.DestroyImmediate(r); else Object.DestroyImmediate(r.gameObject);
+            removed++;
+        }
+        if (_clusterFixed.Add(go.name)) Debug.Log($"[EchoesMap] Taille corrigée : {go.name} ({removed} variante(s) à côté retirée(s)).");
+    }
+
+    static readonly HashSet<string> _clusterFixed = new HashSet<string>();
 
     // Repose l'objet pour que le bas de ses bounds soit sur floorPos (centré en x/z).
     static void Ground(GameObject go, Vector3 floorPos)

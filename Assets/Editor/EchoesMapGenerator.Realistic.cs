@@ -64,7 +64,14 @@ public static partial class EchoesMapGenerator
         [KGraveyard + "pine-fall"] = Foliage + "Conifer.prefab",
     };
 
-    const string AltonGames = "Assets/AltonGames/3DNatureAssetsPack(Lite)/";
+    /// Remplaçants « nature » (rochers, souches, arbres) : leur taille varie volontairement, on ne la ramène pas à la taille réelle.
+    static readonly HashSet<string> RealisticNature = new HashSet<string>
+    {
+        "rock_07", "rock_09", "stone_01", "boulder_01", "tree_stump_01", "dead_tree_trunk_02",
+        "maple", "maple1", "lucious tree", "apple", "Conifer",
+    };
+
+    const string AltonGames ="Assets/AltonGames/3DNatureAssetsPack(Lite)/";
     const string Foliage = AltonGames + "Prefabs/Foliage/";
     const string BushLarge = AltonGames + "Prefabs/Bush/Bush(Large).prefab";
     const string BushSmall = AltonGames + "Prefabs/Bush/Bush(Small).prefab";
