@@ -18,6 +18,8 @@ public class Door : MonoBehaviour, IInteractable
     public string displayName = "la porte";
     [Tooltip("0 : s'ouvre à l'opposé du joueur ; 1 ou -1 : toujours du même côté (pièces étroites).")]
     public int openTowards;
+    [Tooltip("Lecteur de badge : ne fonctionne qu'une fois le courant rétabli (PowerGrid).")]
+    public bool requiresPower;
     [Tooltip("Ouverte au lancement (angle positif ou négatif).")]
     public float startAngle;
 
@@ -52,7 +54,16 @@ public class Door : MonoBehaviour, IInteractable
     {
         if (locked)
         {
-            if (DevMode.Enabled)
+            if (requiresPower && !PowerGrid.On && !DevMode.Enabled)
+            {
+                HudMessage.Show("Le lecteur de badge est éteint : il n'y a plus de courant.", 2.5f);
+                return;
+            }
+            if (requiresPower && PowerGrid.On && string.IsNullOrEmpty(requiredKeyId))
+            {
+                locked = false; // lecteur sans badge : s'ouvre dès que le courant revient
+            }
+            else if (DevMode.Enabled)
             {
                 locked = false;
                 HudMessage.Show("[Dev] Déverrouillé sans clé.", 2f);

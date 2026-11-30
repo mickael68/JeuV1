@@ -845,6 +845,7 @@ public static partial class EchoesMapGenerator
         foreach (var (cam, label) in _cctvCams) { cams.Add(cam); labels.Add(label); }
         _cctvSystem.cameras = cams.ToArray();
         _cctvSystem.labels = labels.ToArray();
+        if (_labCctv != null) { _labCctv.cameras = cams.ToArray(); _labCctv.labels = labels.ToArray(); _labCctv = null; } // salle de contrôle du -8
         Debug.Log($"[EchoesMap] Poste de surveillance : {cams.Count} caméras, {_cctvSystem.screens.Length} écrans.");
         _cctvCams.Clear();
         _cctvSystem = null;

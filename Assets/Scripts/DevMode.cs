@@ -55,16 +55,20 @@ public class DevMode : MonoBehaviour
         var player = PlayerController.Instance;
         if (player == null) return;
 
-        // Un volume par numéro de niveau (le plus grand, pour ignorer les petites zones comme le conduit)
+        // Un volume par niveau / sous-niveau (le plus grand, pour ignorer les petites zones comme le conduit),
+        // du plus bas au plus haut (à numéro égal : le sous-niveau le plus profond d'abord, ex. -8 laboratoire puis -8 bunker)
         var zones = FindObjectsByType<FloorZone>(FindObjectsSortMode.None)
-            .GroupBy(z => z.floorNumber)
+            .GroupBy(z => z.floorNumber + "|" + z.displayName)
             .Select(g => g.OrderByDescending(z => Volume(z)).First())
             .OrderBy(z => z.floorNumber)
+            .ThenBy(z => z.GetComponent<Collider>().bounds.min.y)
             .ToList();
         if (zones.Count == 0) return;
 
-        int current = FloorZone.Current != null ? FloorZone.Current.floorNumber : NearestFloor(zones, player.transform.position.y);
-        var target = dir > 0 ? zones.FirstOrDefault(z => z.floorNumber > current) : zones.LastOrDefault(z => z.floorNumber < current);
+        int idx = FloorZone.Current != null ? zones.FindIndex(z => z.floorNumber == FloorZone.Current.floorNumber && z.displayName == FloorZone.Current.displayName) : -1;
+        if (idx < 0) { int n = NearestFloor(zones, player.transform.position.y); idx = zones.FindIndex(z => z.floorNumber == n); }
+        int ti = idx + (dir > 0 ? 1 : -1);
+        var target = ti >= 0 && ti < zones.Count ? zones[ti] : null;
         if (target == null) { HudMessage.Show(dir > 0 ? "Déjà au niveau le plus haut." : "Déjà au niveau le plus bas.", 2f); return; }
 
         if (!FindSpot(target, out var spot)) { HudMessage.Show("Pas d'endroit sûr trouvé au " + target.displayName, 2.5f); return; }

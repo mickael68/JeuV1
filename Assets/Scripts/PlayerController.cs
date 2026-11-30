@@ -269,6 +269,14 @@ public class PlayerController : MonoBehaviour
     {
         float dt = Time.fixedDeltaTime;
 
+        // ── Échelle : pas de gravité, on grimpe ──
+        var ladder = Ladder.Current;
+        if (ladder != null && !_isCrouching)
+        {
+            ClimbLadder(ladder, dt);
+            return;
+        }
+
         // ── Gravité ──
         if (_controller.isGrounded)
         {
@@ -349,6 +357,34 @@ public class PlayerController : MonoBehaviour
         // ── Effet FOV dynamique ──
         float targetFovValue = isSprinting && horizontalVelocity.magnitude > 1.0f ? sprintFov : normalFov;
         _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, targetFovValue, fovLerpSpeed * dt);
+    }
+
+    private void ClimbLadder(Ladder ladder, float dt)
+    {
+        float inputX = KeyBindings.Axis(GameAction.Left, GameAction.Right, KeyCode.LeftArrow, KeyCode.RightArrow);
+        float inputZ = KeyBindings.Axis(GameAction.Backward, GameAction.Forward, KeyCode.DownArrow, KeyCode.UpArrow);
+        var toWall = ladder.toWall; toWall.y = 0f; toWall.Normalize();
+        var fwd = transform.forward; fwd.y = 0f; fwd.Normalize();
+        bool facing = Vector3.Dot(fwd, toWall) > 0.2f;
+
+        Vector3 v;
+        if (facing)
+        {
+            // Avancer = monter (ou descendre si on regarde franchement vers le bas), reculer = descendre
+            float dir = inputZ > 0f && _rotationX > 40f ? -1f : 1f;
+            v = Vector3.up * (inputZ * dir * ladder.climbSpeed) + transform.right * (inputX * 1.4f);
+            if (_controller.isGrounded && inputZ < 0f) v += -toWall * 1.5f; // en bas : on recule pour lâcher l'échelle
+        }
+        else
+        {
+            // Dos à l'échelle : on reste accroché, mais on peut marcher (prendre pied sur un palier)
+            Vector3 move = (transform.right * inputX + transform.forward * inputZ);
+            if (move.sqrMagnitude > 1f) move.Normalize();
+            v = move * 1.8f;
+            if (_controller.isGrounded) v.y = -2f;
+        }
+        _velocity = v;
+        _controller.Move(_velocity * dt);
     }
 
     private void UpdateCrouch(float dt)

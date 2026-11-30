@@ -77,6 +77,14 @@ public static partial class EchoesMapGenerator
         ["Sol_-6"] = new Surface("rocky_terrain_02", 4f, T(0.4f, 0.32f, 0.32f)),
         ["Plafond_-6"] = new Surface("rock_wall_08", 4f, T(0.35f, 0.28f, 0.28f)),
 
+        // -8 : bunker (béton brut) et laboratoire (carrelage, murs peints)
+        ["Mur_-8"] = new Surface("concrete_wall_008", 3f, G(0.75f)),
+        ["Sol_-8"] = new Surface("garage_floor", 3f, G(0.7f)),
+        ["Plafond_-8"] = new Surface("brushed_concrete", 3f, G(0.55f)),
+        ["Labo_Mur"] = new Surface("painted_plaster_wall", 2.5f, T(0.78f, 0.86f, 0.82f)),
+        ["Labo_Sol"] = new Surface("worn_tile_floor", 1.6f, T(0.8f, 0.85f, 0.85f)),
+        ["Porte_Bunker"] = new Surface("metal_plate", 1.5f, T(0.55f, 0.6f, 0.52f), 0.5f),
+
         // Structures communes
         ["Escalier_Mur"] = new Surface("concrete_wall_008", 3f, G(0.8f)),
         ["Escalier_Marche"] = new Surface("concrete_floor_worn_001", 1.5f, G(0.8f)),

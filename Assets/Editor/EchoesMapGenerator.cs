@@ -44,7 +44,7 @@ public static partial class EchoesMapGenerator
     // Cage d'escalier
     const float ShaftW = 5f, Landing = 1.6f, MaxRise = 0.2f;
 
-    enum Kind { Dorm, Abandoned, Maze, Basement, Technical, Tunnels, Archives, Inverted, Abyss, Caves }
+    enum Kind { Dorm, Abandoned, Maze, Basement, Technical, Tunnels, Archives, Inverted, Abyss, Caves, Bunker }
 
     // Labyrinthe de l'étage 0 : nœuds de 4 m, x ∈ [-40, 40], z ∈ [-30, 26]
     const float MazeP = 4f, MazeX0 = -40f, MazeZ0 = -30f;
@@ -77,6 +77,7 @@ public static partial class EchoesMapGenerator
         public bool overrideAmbience = true;
         public Color ambient; public float fog;
         public float xMid;        // centre en x du volume de l'étage (0 sauf -3)
+        public float zoneH;       // hauteur de la zone d'ambiance si différente de h (-8 : inclut le bas du gouffre)
         public bool pitchBlack;   // noir absolu : aucune lumière, seule la lampe du joueur éclaire
         public Color lightColor; public float lightIntensity; public int lightCount; public float flicker;
         public int danger;
@@ -148,6 +149,10 @@ public static partial class EchoesMapGenerator
             new LevelDef { number = -7, name = "-7 Le reseau de grottes", kind = Kind.Caves, y = -82f, h = 49f,
                 wall = C(0.3f, 0.26f, 0.22f), floor = C(0.25f, 0.22f, 0.18f),
                 ambient = C(0.008f, 0.01f, 0.014f), fog = 0.035f, lightColor = C(0.3f, 0.8f, 1f), lightIntensity = 1f, danger = 5 },
+            // -8 : bunker-laboratoire au fond du gouffre (accès par les échelles depuis les grottes)
+            new LevelDef { number = -8, name = "-8 Le bunker", kind = Kind.Bunker, y = -100f, h = 3.6f,
+                wall = C(0.5f, 0.5f, 0.48f), floor = C(0.3f, 0.3f, 0.3f),
+                ambient = C(0.006f, 0.006f, 0.008f), fog = 0.05f, lightColor = C(0.85f, 0.92f, 1f), lightIntensity = 1.3f, danger = 5 },
         };
     }
 
@@ -300,6 +305,10 @@ public static partial class EchoesMapGenerator
                 BuildCaveLevel(L);
                 zMin = L.zMin; zMax = L.zMax;
                 break;
+            case Kind.Bunker: // -8 : gouffre + bunker-laboratoire
+                BuildBunker(L);
+                zMin = L.zMin; zMax = L.zMax;
+                break;
             case Kind.Maze:
                 BuildMazeLevel(L);
                 zMin = L.zMin; zMax = L.zMax;
@@ -315,8 +324,9 @@ public static partial class EchoesMapGenerator
         zoneGo.transform.SetParent(lvl, false);
         var box = zoneGo.AddComponent<BoxCollider>();
         box.isTrigger = true;
-        box.center = new Vector3(L.xMid, L.y + L.h * 0.5f, (zMin + zMax) * 0.5f);
-        box.size = new Vector3(L.halfX * 2f, L.h, zMax - zMin);
+        float zh = L.zoneH > 0f ? L.zoneH : L.h;
+        box.center = new Vector3(L.xMid, L.y + zh * 0.5f, (zMin + zMax) * 0.5f);
+        box.size = new Vector3(L.halfX * 2f, zh, zMax - zMin);
         var zone = zoneGo.AddComponent<FloorZone>();
         zone.floorNumber = L.number;
         zone.displayName = L.name;
@@ -678,7 +688,7 @@ public static partial class EchoesMapGenerator
         }
         if (keep.Count == rs.Count) return;
         var kept = main.bounds; foreach (var r in keep) kept.Encapsulate(r.bounds);
-        if (kept.size.magnitude > all.size.magnitude * 0.85f) return; // les pièces à part sont petites : rien à gagner
+        // (même une petite pièce isolée sous l'objet le ferait flotter une fois posé au sol : on l'enlève aussi)
         if (PrefabUtility.IsPartOfPrefabInstance(go)) PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         int removed = 0;
         foreach (var r in rs)

@@ -107,7 +107,20 @@ public static class EchoesSnapshot
             ("◆ Vue_Grotte_Faille", "grotte_faille", 1f, 8f),
             ("◆ Vue_Grotte_Foret", "grotte_foret", 1f, -4f),
             ("◆ Vue_Grotte_Lac", "grotte_lac", 1f, 4f),
-            ("◆ Vue_Grotte_Campement", "grotte_campement", 1.3f, 20f) })
+            ("◆ Vue_Grotte_Campement", "grotte_campement", 1.3f, 20f),
+            ("◆ Vue_Gouffre_Haut", "gouffre_haut", 1.6f, 35f),
+            ("◆ Vue_Gouffre_Milieu", "gouffre_milieu", 0f, 55f),
+            ("◆ Vue_Gouffre_Bas", "gouffre_bas", 1.6f, -60f),
+            ("◆ Vue_Bunker_Sas", "bunker_sas", 1.6f, 4f),
+            ("◆ Vue_Bunker_Couloir", "bunker_couloir", 1.6f, 4f),
+            ("◆ Vue_Bunker_Dortoir", "bunker_dortoir", 1.6f, 12f),
+            ("◆ Vue_Bunker_Generateurs", "bunker_generateurs", 1.6f, 12f),
+            ("◆ Vue_Bunker_Cuves", "bunker_cuves", 1.6f, 6f),
+            ("◆ Vue_Bunker_Controle", "bunker_controle", 1.6f, 6f),
+            ("◆ Vue_Grand_hall", "bunker_hall", 1.6f, 6f),
+            ("◆ Vue_Grand_hangar", "bunker_hangar", 1.6f, 6f),
+            ("◆ Vue_Grand_atrium", "labo_atrium", 1.6f, 6f),
+            ("◆ Vue_Escalier_Labo", "bunker_escalier", 1.6f, 30f) })
         {
         var studioView = GameObject.Find(markerName);
         if (studioView != null)

@@ -24,7 +24,7 @@ public static partial class EchoesMapGenerator
     static readonly Rect CaveOpenRect = Rect.MinMaxRect(5f, 1.5f, 13f, 4.5f);
     public static readonly Rect CaveSlabHole = Rect.MinMaxRect(5.5f, 2f, 12.5f, 4f);
 
-    enum CaveRole { Normal, Entree, Lac, Foret, Camp, Coeur }
+    enum CaveRole { Normal, Entree, Lac, Foret, Camp, Coeur, Gouffre }
 
     class CaveNode
     {
@@ -64,6 +64,8 @@ public static partial class EchoesMapGenerator
         // 1) Salles
         var nodes = new List<CaveNode>();
         nodes.Add(new CaveNode { c = new Vector3(36f, -49.5f, 12f), radii = new Vector3(9f, 7f, 9f), role = CaveRole.Entree });
+        // Salle du gouffre (fixe) : le puits qui descend au -8 s'ouvre en son centre
+        nodes.Add(new CaveNode { c = new Vector3(GouffreX, -62f, GouffreZ), radii = new Vector3(10.5f, 6f, 10.5f), role = CaveRole.Gouffre });
         for (int tries = 0; tries < 3000 && nodes.Count < 24; tries++)
         {
             var p = new Vector3(Rand(-78f, 78f), Rand(-70f, -52f), Rand(-78f, 78f));
@@ -76,7 +78,7 @@ public static partial class EchoesMapGenerator
 
         // Rôles : les plus éloignés de l'entrée = cœur, forêt, lac ; trois campements
         var order = new List<int>();
-        for (int i = 1; i < nodes.Count; i++) order.Add(i);
+        for (int i = 1; i < nodes.Count; i++) if (nodes[i].role == CaveRole.Normal) order.Add(i);
         order.Sort((x, y) => Vector3.Distance(nodes[y].c, nodes[0].c).CompareTo(Vector3.Distance(nodes[x].c, nodes[0].c)));
         if (order.Count >= 6)
         {
@@ -143,6 +145,8 @@ public static partial class EchoesMapGenerator
             if (n.role == CaveRole.Lac) // cuvette du lac
                 _caveShapes.Add(new CaveShape { A = n.c + Vector3.down * (n.radii.y / 1.6f), B = n.c + Vector3.down * (n.radii.y / 1.6f), radii = new Vector3(n.radii.x * 0.72f, 1.4f, n.radii.z * 0.72f), down = 1f, up = 1f, noise = 0.2f });
         }
+        // Le puits du gouffre : de la salle jusque sous le bas du volume (ouvert en dessous, prolongé par BuildBunker)
+        _caveShapes.Add(new CaveShape { A = new Vector3(GouffreX, -63.5f, GouffreZ), B = new Vector3(GouffreX, -86f, GouffreZ), rA = GouffreR, rB = GouffreR, down = 1f, up = 1f, noise = 0.3f });
         foreach (var e in edges)
         {
             if (e.crawl)
@@ -164,7 +168,7 @@ public static partial class EchoesMapGenerator
         for (int tries = 0; tries < 100 && spurs < 14; tries++)
         {
             var n = nodes[_rng.Next(nodes.Count)];
-            if (n.role == CaveRole.Entree) continue;
+            if (n.role == CaveRole.Entree || n.role == CaveRole.Gouffre) continue;
             float ang = Rand(0f, Mathf.PI * 2f), len = Rand(14f, 34f);
             var end = n.c + new Vector3(Mathf.Cos(ang) * len, Rand(-4f, 3f), Mathf.Sin(ang) * len);
             if (Mathf.Abs(end.x) > 84f || Mathf.Abs(end.z) > 84f || end.y < -77f || end.y > -47f) continue;
@@ -227,7 +231,7 @@ public static partial class EchoesMapGenerator
 
         // Champignons et cristaux le long des parois
         var spots = new List<Vector3>();
-        foreach (var n in nodes) spots.Add(n.c);
+        foreach (var n in nodes) if (n.role != CaveRole.Gouffre) spots.Add(n.c);
         foreach (var e in edges) foreach (var p in e.pts) spots.Add(p);
         for (int k = 0; k < 30; k++) MushroomCluster(D, spots[_rng.Next(spots.Count)]);
         for (int k = 0; k < 12; k++) CrystalCluster(D, spots[_rng.Next(spots.Count)], _rng.Next(4, 9), 1f);
@@ -358,7 +362,7 @@ public static partial class EchoesMapGenerator
                 {
                     int i = CI(x, y, z);
                     var p = CP(x, y, z);
-                    bool border = x == 0 || z == 0 || y == 0 || x == CaveNX - 1 || z == CaveNZ - 1;
+                    bool border = x == 0 || z == 0 || (y == 0 && !GouffreOpenRect.Contains(new Vector2(p.x, p.z))) || x == CaveNX - 1 || z == CaveNZ - 1;
                     bool top = y == CaveNY - 1;
                     if (border || (top && !CaveOpenRect.Contains(new Vector2(p.x, p.z)))) { f[i] = -2f; continue; }
                     if (f[i] < -3f) continue;
