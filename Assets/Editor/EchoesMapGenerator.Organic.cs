@@ -39,11 +39,11 @@ public static partial class EchoesMapGenerator
 
         // 1) Chambres : l'antichambre derrière la porte, puis un réseau de poches arrondies
         var nodes = new List<CaveNode> { new CaveNode { c = new Vector3(164f, -102.5f, -72f), radii = new Vector3(7f, 5f, 7f), role = CaveRole.Entree } };
-        for (int tries = 0; tries < 3000 && nodes.Count < 15; tries++)
+        for (int tries = 0; tries < 4000 && nodes.Count < 22; tries++)
         {
             var p = new Vector3(Rand(170f, 250f), Rand(-122f, -105f), Rand(-128f, -28f));
             bool ok = true;
-            foreach (var n in nodes) if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(n.c.x, n.c.z)) < 21f) { ok = false; break; }
+            foreach (var n in nodes) if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(n.c.x, n.c.z)) < 18f) { ok = false; break; }
             if (!ok) continue;
             float r = Rand(5.5f, 10f);
             nodes.Add(new CaveNode { c = p, radii = new Vector3(r * Rand(0.95f, 1.25f), r * Rand(0.7f, 0.9f), r * Rand(0.95f, 1.25f)) });
@@ -58,6 +58,13 @@ public static partial class EchoesMapGenerator
             nodes[order[2]].role = CaveRole.Lac; nodes[order[2]].radii = new Vector3(11f, 6f, 10f);
             nodes[order[order.Count - 2]].role = CaveRole.Camp;     // l'expédition n'est pas allée bien loin
             nodes[order[4]].role = CaveRole.Foret;                  // le « nid » : poches lumineuses
+        }
+        if (order.Count > 9)
+        {
+            // Salles organiques : la cage thoracique (longue nef d'os), la couveuse (cocons), le labo englouti
+            nodes[order[1]].role = CaveRole.Cotes; nodes[order[1]].radii = new Vector3(13f, 6.5f, 6.5f);
+            nodes[order[6]].role = CaveRole.Couveuse; nodes[order[6]].radii = new Vector3(10f, 7f, 10f);
+            nodes[order[8]].role = CaveRole.Engloutie; nodes[order[8]].radii = new Vector3(8.5f, 5f, 8.5f);
         }
 
         // 2) Galeries : arbre couvrant + quelques boucles, un ou deux boyaux
@@ -89,6 +96,29 @@ public static partial class EchoesMapGenerator
             e.pts = WindingPath(nodes[e.a].c, nodes[e.b].c, 4.5f, e.crawl ? 2f : 5f);
         }
 
+        // 2 bis) Petites grottes en cul-de-sac le long des galeries
+        int mainNodes = nodes.Count;
+        var alcoveTubes = new List<List<Vector3>>();
+        var shuffled = new List<CaveEdge>(edges);
+        for (int i = shuffled.Count - 1; i > 0; i--) { int j = _rng.Next(i + 1); (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]); }
+        foreach (var e in shuffled)
+        {
+            if (alcoveTubes.Count >= 9 || e.crawl || e.pts.Count < 3) continue;
+            int mi = e.pts.Count / 2;
+            var m = e.pts[mi];
+            var along = (e.pts[mi + 1] - e.pts[mi - 1]); along.y = 0f;
+            if (along.sqrMagnitude < 0.01f) continue;
+            var side = Vector3.Cross(Vector3.up, along.normalized) * (_rng.NextDouble() < 0.5 ? 1f : -1f);
+            var c = m + side * Rand(9f, 12f) + Vector3.up * Rand(-1.5f, 1.5f);
+            if (c.x < 150f || c.x > 255f || c.z < -132f || c.z > -24f || c.y < -124f || c.y > -103f) continue;
+            bool clear = true;
+            foreach (var n in nodes) if (Vector3.Distance(c, n.c) < Mathf.Max(n.radii.x, n.radii.z) + 5f) { clear = false; break; }
+            if (!clear) continue;
+            float r = Rand(3.2f, 4.5f);
+            nodes.Add(new CaveNode { c = c, radii = new Vector3(r * Rand(0.9f, 1.2f), r * 0.75f, r * Rand(0.9f, 1.2f)), role = CaveRole.Alcove });
+            alcoveTubes.Add(WindingPath(m, c, 3f, 1.5f));
+        }
+
         // 3) Formes du vide (peu de bruit : surfaces lisses)
         AddTube(new List<Vector3> { new Vector3(139.6f, -99.0f, VaultDoorZ), new Vector3(146f, -99.1f, VaultDoorZ), new Vector3(153f, -100.2f, -75f), nodes[0].c + new Vector3(-4f, 0f, -1f) }, 1.55f, 0.15f);
         foreach (var n in nodes)
@@ -108,6 +138,7 @@ public static partial class EchoesMapGenerator
             }
             else AddTube(e.pts, e.r, 0.4f);
         }
+        foreach (var t in alcoveTubes) AddTube(t, 1.9f, 0.4f);
 
         // 4) Champ + surface (matériau organique, lissage renforcé)
         var root = Child(L.root, "Organique");
@@ -148,6 +179,10 @@ public static partial class EchoesMapGenerator
                 case CaveRole.Coeur: OrganicHeart(D, n); break;
                 case CaveRole.Lac: OrganicPool(D, n); break;
                 case CaveRole.Camp: ExpeditionCamp(D, n); break;
+                case CaveRole.Cotes: RibcageHall(D, n); break;
+                case CaveRole.Couveuse: Nursery(D, n); break;
+                case CaveRole.Engloutie: SwallowedLab(D, n); break;
+                case CaveRole.Alcove: if (_rng.NextDouble() < 0.6) pods.Add(n.c); break;
                 case CaveRole.Foret: for (int k = 0; k < 14; k++) pods.Add(n.c + new Vector3(Rand(-n.radii.x, n.radii.x) * 0.7f, 0f, Rand(-n.radii.z, n.radii.z) * 0.7f)); break;
                 case CaveRole.Entree:
                     CaveView(D, "Vue_Organique_Antichambre", n.c + new Vector3(-n.radii.x * 0.6f, 0f, 0f), n.c + Vector3.right * 6f);
@@ -168,7 +203,7 @@ public static partial class EchoesMapGenerator
         for (int k = 0; k < 3; k++)
             if (CaveFloor(spots[_rng.Next(spots.Count)], out var hbat)) PlaceItem(D, "pile", hbat.point, Rand(0f, 360f));
 
-        Debug.Log($"[EchoesMap] -9 : {nodes.Count} chambres organiques, {edges.Count} galeries ({extraCount} en boucle), {pods.Count} poches.");
+        Debug.Log($"[EchoesMap] -9 : {mainNodes} chambres organiques + {nodes.Count - mainNodes} petites grottes, {edges.Count} galeries ({extraCount} en boucle), {pods.Count} poches.");
     }
 
     /// Le cœur : une masse organique énorme qui bat, reliée aux parois par des filaments.
@@ -281,5 +316,157 @@ public static partial class EchoesMapGenerator
             drop.GetComponent<Renderer>().sharedMaterial = GlowMat("Poche_Lueur", new Color(1f, 0.35f, 0.1f), 1.4f);
             Object.DestroyImmediate(drop.GetComponent<Collider>());
         }
+    }
+
+    static Material BoneMat() => Mat("Os", new Color(0.78f, 0.72f, 0.6f), 0.35f);
+
+    /// Cage thoracique : une longue nef dont la voûte est faite de côtes géantes, avec une colonne au sommet.
+    static void RibcageHall(LevelDef D, CaveNode n)
+    {
+        if (!CaveFloor(n.c, out var hf)) return;
+        var bone = BoneMat();
+        float fy = hf.point.y;
+        float ceil = Physics.Raycast(hf.point + Vector3.up * 0.5f, Vector3.up, out var hc, 20f, 1 << _layerGround, QueryTriggerInteraction.Ignore) ? hc.point.y - fy : 6f;
+        float R = Mathf.Clamp(ceil - 0.8f, 2.8f, 4.8f);
+        float len = n.radii.x * 0.75f;
+        int ribs = 0;
+        for (float x = -len; x <= len; x += 2.1f)
+        {
+            float rr = R;
+            Vector3 P(float a) => new Vector3(n.c.x + x, fy - 0.3f + Mathf.Sin(a) * rr, n.c.z + Mathf.Cos(a) * rr * 1.15f);
+            const int seg = 8;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = Mathf.Lerp(0.05f, Mathf.PI - 0.05f, i / (float)seg), a1 = Mathf.Lerp(0.05f, Mathf.PI - 0.05f, (i + 1) / (float)seg);
+                var p0 = P(a0); var p1 = P(a1);
+                float th = Mathf.Lerp(0.26f, 0.16f, Mathf.Sin((a0 + a1) * 0.5f));
+                Cylinder(D.props, "Cote", (p0 + p1) * 0.5f, th, Vector3.Distance(p0, p1) + th, Quaternion.FromToRotation(Vector3.up, (p1 - p0).normalized), bone, false);
+            }
+            // Pieds des côtes : contreforts qui servent de collision (on ne traverse pas les os)
+            foreach (var sz in new[] { -1f, 1f })
+                Cube(D.props, "Cote_Pied", new Vector3(n.c.x + x, fy + 0.5f, n.c.z + sz * rr * 1.1f), new Vector3(0.45f, 1.2f, 0.45f), Quaternion.identity, bone, true, _layerWalls);
+            // Vertèbre au sommet
+            var top = P(Mathf.PI * 0.5f);
+            Sphere(D.props, "Vertebre", top + Vector3.up * 0.15f, new Vector3(0.9f, 0.55f, 0.7f), bone);
+            ribs++;
+        }
+        Cylinder(D.props, "Colonne", new Vector3(n.c.x, fy - 0.3f + R * 0.98f, n.c.z), 0.2f, len * 2f + 1f, Quaternion.Euler(0f, 0f, 90f), bone, false);
+        // Lueur rouge au fond de la nef
+        var l = PointLight(D, new Vector3(n.c.x + len, fy + 1.2f, n.c.z), 12f, D.props);
+        l.color = new Color(0.9f, 0.15f, 0.1f); l.intensity = 0.5f;
+        BonePile(D, hf.point + new Vector3(Rand(-3f, 3f), 1f, Rand(-1.5f, 1.5f)));
+        Marker(D, "Cage_Thoracique", hf.point, new Color(0.9f, 0.85f, 0.7f));
+        CaveView(D, "Vue_Organique_Cotes", new Vector3(n.c.x - len - 2f, fy + 0.3f, n.c.z), new Vector3(n.c.x + len, fy + 1.5f, n.c.z));
+    }
+
+    /// Couveuse : les parois sont tapissées de cocons allongés, certains luisent et battent.
+    static void Nursery(LevelDef D, CaveNode n)
+    {
+        if (!CaveFloor(n.c, out var hf)) return;
+        var mat = OrganicMaterial();
+        var glow = GlowMat("Poche_Lueur", new Color(1f, 0.35f, 0.1f), 1.4f);
+        int lights = 0, made = 0;
+        for (int k = 0; k < 40 && made < 26; k++)
+        {
+            float ang = k * 137.5f;
+            var origin = hf.point + Vector3.up * Rand(0.8f, 4.5f);
+            var dir = Quaternion.Euler(0f, ang, 0f) * Vector3.forward;
+            if (!Physics.Raycast(origin, dir, out var h, 18f, 1 << _layerGround, QueryTriggerInteraction.Ignore)) continue;
+            float sz = Rand(0.7f, 1.1f);
+            var pos = h.point - dir * (sz * 0.35f);
+            var cocoon = Sphere(D.props, "Cocon", pos, new Vector3(sz, sz * Rand(1.8f, 2.4f), sz * 0.9f), mat);
+            cocoon.transform.rotation = Quaternion.LookRotation(-h.normal) * Quaternion.Euler(Rand(-10f, 10f), 0f, Rand(-15f, 15f));
+            var inner = Sphere(cocoon.transform, "Cocon_Lueur", cocoon.transform.position, Vector3.one, glow);
+            inner.transform.SetParent(cocoon.transform, false);
+            inner.transform.localPosition = Vector3.zero;
+            inner.transform.localScale = new Vector3(0.55f, 0.7f, 0.55f);
+            var hb = cocoon.AddComponent<Heartbeat>();
+            hb.bpm = Rand(28f, 46f); hb.amplitude = 0.06f; hb.phase = Rand(0f, 1f);
+            if (lights < 6 && made % 4 == 0)
+            {
+                var l = PointLight(D, pos - dir * 0.8f, 5f, D.props);
+                l.color = new Color(1f, 0.3f, 0.1f);
+                hb.glow = l; hb.glowMin = 0.05f; hb.glowMax = 0.45f; lights++;
+            }
+            NonStatic(cocoon);
+            made++;
+        }
+        // Un cocon éclos au sol : coque ouverte, vide
+        var shellAt = hf.point + new Vector3(Rand(-2f, 2f), 0f, Rand(-2f, 2f));
+        for (int i = 0; i < 5; i++)
+        {
+            var dir = Quaternion.Euler(0f, i * 72f + Rand(-10f, 10f), 0f) * Vector3.forward;
+            Cube(D.props, "Coque_Eclose", shellAt + dir * 0.45f + Vector3.up * 0.35f, new Vector3(0.5f, 0.9f, 0.08f),
+                Quaternion.LookRotation(dir) * Quaternion.Euler(-Rand(20f, 45f), 0f, 0f), mat, false, -1);
+        }
+        for (int k = 0; k < 5; k++) if (CaveFloor(hf.point + new Vector3(Rand(-5f, 5f), 1f, Rand(-5f, 5f)), out var hp)) OrganicPod(D, hp.point, false);
+        PlaceItem(D, "pile", hf.point + new Vector3(Rand(-3f, 3f), 0.05f, Rand(-3f, 3f)), Rand(0f, 360f));
+        Marker(D, "Couveuse", hf.point, new Color(1f, 0.4f, 0.1f));
+        CaveView(D, "Vue_Organique_Couveuse", hf.point + new Vector3(-n.radii.x * 0.5f, 0.3f, -n.radii.z * 0.4f), hf.point + Vector3.up * 2f);
+    }
+
+    /// Labo englouti : un poste de recherche avancé que la chair a avalé (meubles enfoncés, penchés, enlacés).
+    static void SwallowedLab(LevelDef D, CaveNode n)
+    {
+        if (!CaveFloor(n.c, out var hf)) return;
+        var c = hf.point;
+        var mat = OrganicMaterial();
+        Vector3 At(float x, float z) => CaveFloor(c + new Vector3(x, 1.5f, z), out var g) ? g.point : c + new Vector3(x, 0f, z);
+        // Dalles du sol du labo, à moitié recouvertes
+        var tile = Mat("Labo_Sol", new Color(0.8f, 0.84f, 0.84f));
+        for (int i = -2; i <= 2; i++)
+            for (int j = -2; j <= 2; j++)
+            {
+                if (_rng.NextDouble() < 0.35) continue;
+                var p = At(i * 1.2f, j * 1.2f);
+                Cube(D.props, "Dalle_Engloutie", p + Vector3.up * 0.02f, new Vector3(1.15f, 0.05f, 1.15f), Quaternion.Euler(Rand(-6f, 6f), Rand(-4f, 4f), Rand(-6f, 6f)), tile, false, -1);
+            }
+        var props = new List<GameObject>();
+        void Sunk(string id, float x, float z, float sink, Vector3 tilt, Vector3 fit)
+        {
+            var go = CaveProp(D, id, At(x, z) - Vector3.up * sink, Rand(0f, 360f), fit, sink < 0.5f);
+            if (go == null) return;
+            go.transform.rotation = Quaternion.Euler(tilt) * go.transform.rotation;
+            props.Add(go);
+        }
+        Sunk("metal_office_desk", 0f, 0f, 0.3f, new Vector3(7f, 0f, -5f), new Vector3(1.6f, 0.8f, 0.8f));
+        Sunk("steel_frame_shelves_01", 2.8f, 1.5f, 0.4f, new Vector3(0f, 0f, 22f), new Vector3(1.8f, 2f, 0.6f));
+        Sunk("vintage_cabinet_01", -2.6f, 1.8f, 0.9f, new Vector3(-12f, 0f, 0f), new Vector3(1.4f, 2f, 0.5f));
+        Sunk("SchoolChair_01", 1.2f, -1.5f, 0.05f, new Vector3(85f, 0f, 0f), new Vector3(0.5f, 0.9f, 0.5f));
+        Sunk("korean_fire_extinguisher_01", -1.5f, -1.8f, 0f, new Vector3(0f, 0f, 90f), new Vector3(0.3f, 0.6f, 0.3f));
+        Sunk("classic_laptop", -0.8f, -0.6f, 0f, new Vector3(0f, 0f, 0f), new Vector3(0.38f, 0.3f, 0.3f));
+        // Filaments qui enlacent les meubles et les tirent vers le sol
+        foreach (var go in props)
+            for (int k = 0; k < 3; k++)
+            {
+                var a = go.transform.position + Vector3.up * Rand(0.3f, 1.2f) + new Vector3(Rand(-0.4f, 0.4f), 0f, Rand(-0.4f, 0.4f));
+                var b = At(a.x - c.x + Rand(-1.5f, 1.5f), a.z - c.z + Rand(-1.5f, 1.5f));
+                Cylinder(D.props, "Filament_Englobant", (a + b) * 0.5f, Rand(0.05f, 0.12f), Vector3.Distance(a, b), Quaternion.FromToRotation(Vector3.up, (b - a).normalized), mat, false);
+            }
+        // Un néon du labo pend encore au plafond, et grésille
+        if (Physics.Raycast(c + Vector3.up, Vector3.up, out var hc, 15f, 1 << _layerGround, QueryTriggerInteraction.Ignore))
+        {
+            float drop = Mathf.Min(1.6f, hc.distance * 0.4f);
+            var lampAt = hc.point - Vector3.up * drop;
+            Cylinder(D.props, "Cable_Neon", (hc.point + lampAt) * 0.5f, 0.02f, drop, Quaternion.identity, Mat("Cable_Noir", new Color(0.03f, 0.03f, 0.03f), 0.4f), false);
+            Cube(D.props, "Neon_Englouti", lampAt, new Vector3(1.2f, 0.08f, 0.2f), Quaternion.Euler(0f, Rand(0f, 180f), Rand(-15f, 15f)), GlowMat("Neon_Froid", new Color(0.85f, 0.95f, 1f), 1.2f), false, -1);
+            var l = PointLight(D, lampAt - Vector3.up * 0.2f, 9f, D.props);
+            l.color = new Color(0.85f, 0.95f, 1f); l.intensity = 0.6f;
+            l.gameObject.AddComponent<LightFlicker>();
+        }
+        Marker(D, "Labo_Englouti", c, Color.cyan);
+        CaveView(D, "Vue_Organique_Labo_Englouti", c + new Vector3(-5f, 0.3f, -4f), c + Vector3.up);
+    }
+
+    static GameObject Sphere(Transform parent, string name, Vector3 pos, Vector3 scale, Material m)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.position = pos;
+        go.transform.localScale = scale;
+        go.GetComponent<Renderer>().sharedMaterial = m;
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        return go;
     }
 }

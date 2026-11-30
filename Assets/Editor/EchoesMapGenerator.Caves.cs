@@ -37,7 +37,7 @@ public static partial class EchoesMapGenerator
     static readonly Rect CaveOpenRect = Rect.MinMaxRect(5f, 1.5f, 13f, 4.5f);
     public static readonly Rect CaveSlabHole = Rect.MinMaxRect(5.5f, 2f, 12.5f, 4f);
 
-    enum CaveRole { Normal, Entree, Lac, Foret, Camp, Coeur, Gouffre }
+    enum CaveRole { Normal, Entree, Lac, Foret, Camp, Coeur, Gouffre, Cotes, Couveuse, Engloutie, Alcove }
 
     class CaveNode
     {
