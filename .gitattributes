@@ -56,3 +56,4 @@ Assets/Scenes/Main.unity filter=lfs diff=lfs merge=lfs -text
 
 # Terrain du décor lointain
 Assets/Materials/Greybox/Terrain_Decor.asset filter=lfs diff=lfs merge=lfs -text
+Assets/Materials/Greybox/CaveMeshes9.asset filter=lfs diff=lfs merge=lfs -text

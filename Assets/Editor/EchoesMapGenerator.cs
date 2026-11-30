@@ -44,7 +44,7 @@ public static partial class EchoesMapGenerator
     // Cage d'escalier
     const float ShaftW = 5f, Landing = 1.6f, MaxRise = 0.2f;
 
-    enum Kind { Dorm, Abandoned, Maze, Basement, Technical, Tunnels, Archives, Inverted, Abyss, Caves, Bunker }
+    enum Kind { Dorm, Abandoned, Maze, Basement, Technical, Tunnels, Archives, Inverted, Abyss, Caves, Bunker, Organic }
 
     // Labyrinthe de l'étage 0 : nœuds de 4 m, x ∈ [-40, 40], z ∈ [-30, 26]
     const float MazeP = 4f, MazeX0 = -40f, MazeZ0 = -30f;
@@ -77,6 +77,7 @@ public static partial class EchoesMapGenerator
         public bool overrideAmbience = true;
         public Color ambient; public float fog;
         public float xMid;        // centre en x du volume de l'étage (0 sauf -3)
+        public Transform devSpawn; // point d'arrivée du mode dev (niveaux sans NavMesh)
         public float zoneH;       // hauteur de la zone d'ambiance si différente de h (-8 : inclut le bas du gouffre)
         public bool pitchBlack;   // noir absolu : aucune lumière, seule la lampe du joueur éclaire
         public Color lightColor; public float lightIntensity; public int lightCount; public float flicker;
@@ -153,6 +154,10 @@ public static partial class EchoesMapGenerator
             new LevelDef { number = -8, name = "-8 Le bunker", kind = Kind.Bunker, y = -100f, h = 3.6f,
                 wall = C(0.5f, 0.5f, 0.48f), floor = C(0.3f, 0.3f, 0.3f),
                 ambient = C(0.006f, 0.006f, 0.008f), fog = 0.05f, lightColor = C(0.85f, 0.92f, 1f), lightIntensity = 1.3f, danger = 5 },
+            // -9 : l'expérience — réseau organique derrière la porte ronde du laboratoire (y = sol du labo, recalculé)
+            new LevelDef { number = -9, name = "-9 L'experience", kind = Kind.Organic, y = -100f, h = 3.6f,
+                wall = C(0.4f, 0.15f, 0.13f), floor = C(0.3f, 0.1f, 0.1f),
+                ambient = C(0.012f, 0.003f, 0.003f), fog = 0.045f, lightColor = C(1f, 0.3f, 0.15f), lightIntensity = 0.8f, danger = 5 },
         };
     }
 
@@ -305,6 +310,10 @@ public static partial class EchoesMapGenerator
                 BuildCaveLevel(L);
                 zMin = L.zMin; zMax = L.zMax;
                 break;
+            case Kind.Organic: // -9 : réseau organique (l'expérience)
+                BuildOrganicLevel(L);
+                zMin = L.zMin; zMax = L.zMax;
+                break;
             case Kind.Bunker: // -8 : gouffre + bunker-laboratoire
                 BuildBunker(L);
                 zMin = L.zMin; zMax = L.zMax;
@@ -336,6 +345,7 @@ public static partial class EchoesMapGenerator
         zone.fogColor = L.ambient * 0.6f;
         zone.fogDensity = L.fog;
         zone.reflectionIntensity = L.number < 0 ? 0f : 1f; // sous terre : aucun reflet du ciel
+        zone.devSpawn = L.devSpawn;
     }
 
     static void Slabs(LevelDef L, float zMin, float zMax)

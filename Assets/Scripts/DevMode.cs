@@ -71,6 +71,12 @@ public class DevMode : MonoBehaviour
         var target = ti >= 0 && ti < zones.Count ? zones[ti] : null;
         if (target == null) { HudMessage.Show(dir > 0 ? "Déjà au niveau le plus haut." : "Déjà au niveau le plus bas.", 2f); return; }
 
+        if (target.devSpawn != null)
+        {
+            player.Teleport(target.devSpawn.position + Vector3.up * 0.1f, target.devSpawn.rotation);
+            HudMessage.Show("[Dev] " + target.displayName, 2.5f);
+            return;
+        }
         if (!FindSpot(target, out var spot)) { HudMessage.Show("Pas d'endroit sûr trouvé au " + target.displayName, 2.5f); return; }
         player.Teleport(spot + Vector3.up * 0.1f, player.transform.rotation);
         HudMessage.Show("[Dev] " + target.displayName, 2.5f);

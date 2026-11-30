@@ -1,8 +1,8 @@
-// Niveau -8, deux sous-niveaux superposés, construits à partir de plans dessinés en texte (une lettre = une case de 3 m ;
+// Niveau -8, deux sous-niveaux côte à côte (même profondeur, reliés par un tunnel-sas à deux portes blindées), construits à partir de plans dessinés en texte (une lettre = une case de 3 m ;
 // « . » couloir, « : » « = » « ~ » grands espaces ouverts — hall, hangar, atrium) :
 //   · le bunker (y = -100) : on y arrive par le tunnel du gouffre ; il faut relancer le groupe électrogène,
-//     récupérer le badge dans le bureau du commandant, puis descendre l'escalier du laboratoire ;
-//   · le laboratoire (juste en dessous) : décontamination, cuves, salle d'opération, cellules, serveurs…
+//     récupérer le badge dans le bureau du commandant, puis franchir le sas du laboratoire ;
+//   · le laboratoire (à l'est) : décontamination, cuves, salle d'opération, cellules, serveurs…
 //     et, au fond de la salle de contrôle, la porte ronde scellée qui mène au -9.
 // Les murs, les portes et l'éclairage sont déduits des plans : pour modifier un étage, il suffit de redessiner le plan.
 
@@ -12,8 +12,11 @@ using UnityEngine;
 
 public static partial class EchoesMapGenerator
 {
-    const float LabY = -104.1f, LabH = 3.7f;   // juste sous le bunker (plafond du labo collé sous la dalle du bunker)
+    const float LabY = -100f, LabH = 3.6f;      // même profondeur que le bunker, à l'est
+    const float LabX0 = 50f, SasX0 = 38f;         // le tunnel-sas relie le bunker (x = 38) au labo (x = 50)
     const float PlanX0 = -52f, PlanZ1 = -35.5f, PlanCell = 3f;
+    const int VaultRow = 13;                       // ligne du plan du labo où la porte ronde perce le mur est (vers le -9)
+    const string DirectionKey = "cle_direction";
 
     // ── Plans (ligne 0 = nord ; « . » = couloir ; « # » = roche ; une lettre = une pièce) ──
     // L'entrée du tunnel du gouffre arrive à l'ouest, sur la ligne 7.
@@ -27,10 +30,10 @@ public static partial class EchoesMapGenerator
         ":::::::::.==========.BBBBBCCCC",
         ":::::::::.==========.BBBBBCCCC",
         ":::::::::.==========..........",
-        ":::::::::.==========.WWOOOMMMM",
-        ":::::::::.==========.WWOOOMMMM",
-        ":::::::::.==========.WWOOOMMMM",
-        ":::::::::.==========.WWOOOMMMM",
+        ":::::::::.==========.WWOOOHHHH",
+        ":::::::::.==========.WWOOOHHHH",
+        ":::::::::.==========.WWOOOHHHH",
+        ":::::::::.==========.WWOOOHHHH",
         "VVVVIIIII.PPPPPTTTTT..........",
         "VVVVIIIII.PPPPPTTTTT.JJJJJYYYY",
         "VVVVIIIII.PPPPPTTTTT.JJJJJYYYY",
@@ -52,18 +55,18 @@ public static partial class EchoesMapGenerator
         "OOOOOAAAA.HHHHHPPPPP.SSSSSSSSS",
         "OOOOOAAAA.HHHHHPPPPP.SSSSSSSSS",
         "..............................",
-        "ZZZZZZZZZ.~~~~~~~~~~.DDDDXXXXX",
-        "ZZZZZZZZZ.~~~~~~~~~~.DDDDXXXXX",
-        "ZZZZZZZZZ.~~~~~~~~~~.DDDDXXXXX",
-        "ZZZZZZZZZ.~~~~~~~~~~..........",
-        "ZZZZZZZZZ.~~~~~~~~~~.UUUUUMMMM",
-        "ZZZZZZZZZ.~~~~~~~~~~.UUUUUMMMM",
-        "ZZZZZZZZZ.~~~~~~~~~~.UUUUUMMMM",
-        "ZZZZZZZZZ.~~~~~~~~~~.UUUUUMMMM",
-        "CCCCCCCCC.....................",
-        "CCCCCCCCC.FFFFFJJJJJ.RRRRVVVVV",
-        "CCCCCCCCC.FFFFFJJJJJ.RRRRVVVVV",
-        "CCCCCCCCC.FFFFFJJJJJ.RRRRVVVVV",
+        "UUUDDDXXX.~~~~~~~~~~.ZZZZZZZZZ",
+        "UUUDDDXXX.~~~~~~~~~~.ZZZZZZZZZ",
+        "UUUDDDXXX.~~~~~~~~~~.ZZZZZZZZZ",
+        "UUU.......~~~~~~~~~~.ZZZZZZZZZ",
+        "UUUJJJJJJ.~~~~~~~~~~.ZZZZZZZZZ",
+        "UUUJJJJJJ.~~~~~~~~~~.ZZZZZZZZZ",
+        "UUUJJJJJJ.~~~~~~~~~~.ZZZZZZZZZ",
+        "FFFFFFFFF.~~~~~~~~~~.ZZZZZZZZZ",
+        "FFFFFFFFF............CCCCCCCCC",
+        "RRRRVVVVV.IIIIIQQQQQ.CCCCCCCCC",
+        "RRRRVVVVV.IIIIIQQQQQ.CCCCCCCCC",
+        "RRRRVVVVV.IIIIIQQQQQ.CCCCCCCCC",
     };
 
     static readonly Dictionary<char, string> LabNames = new Dictionary<char, string>
@@ -71,7 +74,7 @@ public static partial class EchoesMapGenerator
         ['O'] = "Bureaux", ['H'] = "Archives", ['P'] = "Pharmacie", ['S'] = "Serveurs", ['M'] = "Escalier",
         ['A'] = "Analyses", ['Z'] = "Salle des cuves", ['C'] = "Salle de contrôle", ['U'] = "Décontamination",
         ['F'] = "Chambre froide", ['X'] = "Salle d'opération", ['D'] = "Directeur", ['J'] = "Isolement",
-        ['R'] = "Salle de repos", ['V'] = "Vestiaires", ['I'] = "Stockage biologique",
+        ['R'] = "Salle de repos", ['V'] = "Vestiaires", ['I'] = "Stockage biologique", ['Q'] = "Quarantaine",
     };
 
     // ───────────────────────── Plans → géométrie ─────────────────────────
@@ -107,7 +110,7 @@ public static partial class EchoesMapGenerator
     struct PEdge { public bool horiz; public int a, b; }   // horiz : bord de ligne b (z = Z(b)), colonne a ; sinon bord de colonne a (x = X(a)), ligne b
 
     static Plan BunkerMap(float y, float h) => new Plan { rows = BunkerPlan, x0 = PlanX0, z1 = PlanZ1, cell = PlanCell, y = y, h = h };
-    static Plan LabMap() => new Plan { rows = LabPlan, x0 = PlanX0, z1 = PlanZ1, cell = PlanCell, y = LabY, h = LabH, lab = true };
+    static Plan LabMap() => new Plan { rows = LabPlan, x0 = LabX0, z1 = PlanZ1, cell = PlanCell, y = LabY, h = LabH, lab = true };
 
     /// Construit sols, plafonds, murs et portes d'un plan. doorsSpec : liaisons voulues entre deux zones (sinon : chaque pièce ↔ couloir).
     static Dictionary<char, PRoom> BuildPlan(LevelDef L, Transform root, Plan p, Material wall, Material floor, Material ceil,
@@ -384,9 +387,11 @@ public static partial class EchoesMapGenerator
         var mDoor = Mat("Porte_Bunker", new Color(0.45f, 0.5f, 0.42f), 0.4f);
         float y0 = p.y;
         int entryRow = 7;
-        var openings = new Dictionary<PEdge, Hole> { [new PEdge { horiz = false, a = 0, b = entryRow }] = new Hole(p.Z(entryRow) - p.cell * 0.5f, 2.4f, y0, y0 + 2.6f) };
-        var stairs = StairRect(p);
-        p.floorHole = stairs;
+        var openings = new Dictionary<PEdge, Hole>
+        {
+            [new PEdge { horiz = false, a = 0, b = entryRow }] = new Hole(p.Z(entryRow) - p.cell * 0.5f, 2.4f, y0, y0 + 2.6f),
+            [new PEdge { horiz = false, a = p.NX, b = entryRow }] = new Hole(p.Z(entryRow) - p.cell * 0.5f, 1.2f, y0, y0 + DoorH - 0.1f), // sas vers le labo
+        };
         var rooms = BuildPlan(L, root, p, mw, mf, mc, new List<(char, char)>(), openings, mDoor, BunkerNames);
 
         // Tunnel bétonné depuis le fond du gouffre + porte blindée à moitié ouverte
@@ -428,21 +433,16 @@ public static partial class EchoesMapGenerator
         // Portes spéciales
         if (rooms.TryGetValue('W', out var arm) && arm.door != null) { arm.door.locked = true; arm.door.requiresPower = true; arm.door.lockedMessage = "Armurerie : serrure électrique, sans courant."; }
         if (rooms.TryGetValue('C', out var cmd) && cmd.door != null) { cmd.door.locked = true; cmd.door.requiresPower = true; cmd.door.lockedMessage = "Bureau du commandant : serrure électrique, sans courant."; }
-        if (rooms.TryGetValue('M', out var lift) && lift.door != null)
-        {
-            lift.door.locked = true; lift.door.requiresPower = true; lift.door.requiredKeyId = BadgeLabo;
-            lift.door.lockedMessage = "ACCÈS LABORATOIRE — NIVEAU 2. Le lecteur refuse : il faut un badge.";
-        }
 
         CaveView(L, "Vue_Bunker_Sas", new Vector3(BkX0 + 0.6f, y0, zc - 0.6f), new Vector3(BkX0 + 30f, y0 + 1.2f, zc));
         CaveView(L, "Vue_Bunker_Couloir", new Vector3(p.X(10) + 1.5f, y0, zc + 0.8f), new Vector3(p.X(p.NX), y0 + 1.2f, zc));
         Marker(L, "Bunker_Entree", new Vector3(BkX0 + 1.5f, y0, zc), Color.green);
         Debug.Log($"[EchoesMap] -8 bunker : {rooms.Count} pièces, {pl.on.Count} néons (sur le groupe électrogène), {pl.emergency.Count} lampes de secours.");
 
-        // Laboratoire (sous-niveau, juste en dessous) : relié par l'escalier de la salle « Accès laboratoire »
+        // Laboratoire (sous-niveau, à l'est) et tunnel-sas entre les deux
         var lab = LabMap();
-        lab.ceilHole = stairs;
-        BuildLab8(L, lab, stairs);
+        BuildSas(L, p.X(p.NX), lab.X(0), zc, y0);
+        BuildLab8(L, lab);
     }
 
     static void Stripes(LevelDef L, Vector3 at, Vector3 across, float width)
@@ -719,15 +719,63 @@ public static partial class EchoesMapGenerator
         Marker(L, "Escalier (bunker -> laboratoire)", new Vector3(hole.xMin - 0.8f, topY, hole.center.y), Color.cyan);
     }
 
-    static void BuildLab8(LevelDef L, Plan p, Rect stairs)
+    /// Tunnel-sas bunker → laboratoire : deux portes blindées (badge + courant, puis courant), bandes, buses, lampe rouge.
+    static void BuildSas(LevelDef L, float xa, float xb, float zc, float y0)
+    {
+        var root = Child(L.root, "Sas_Laboratoire");
+        var mw = Mat("Mur_-8", L.wall); var mf = Mat("Sol_-8", L.floor); var mc = Mat("Plafond_-8", L.wall * 0.8f);
+        var steel = Mat("Porte_Blindee", new Color(0.32f, 0.34f, 0.33f), 0.55f);
+        var metal = Mat("Metal_-8", new Color(0.35f, 0.33f, 0.3f));
+        float hw = 1.5f, h = 2.8f;
+        Box(root, "Sas_Sol", new Vector3(xa, y0 - Slab, zc - hw - 0.2f), new Vector3(xb, y0, zc + hw + 0.2f), mf, _layerGround);
+        Box(root, "Sas_Plafond", new Vector3(xa, y0 + h, zc - hw - 0.2f), new Vector3(xb, y0 + h + Slab, zc + hw + 0.2f), mc, _layerWalls);
+        WallAlongX(root, "Sas_Mur", zc - hw - 0.1f, xa, xb, y0, y0 + h, mw);
+        WallAlongX(root, "Sas_Mur", zc + hw + 0.1f, xa, xb, y0, y0 + h, mw);
+        // Cloison intermédiaire : le sas a deux chambres
+        float xm = (xa + xb) * 0.5f;
+        WallAlongZ(root, "Sas_Cloison", xm, zc - hw, zc + hw, y0, y0 + h, mw, new Hole(zc, 1.2f, y0, y0 + DoorH - 0.1f));
+        Door SasDoor(float x, string name, string label)
+        {
+            var d = BuildDoor(DoorsRoot(L), name, new Vector3(x, y0 + 0.01f, zc - 0.58f), -90f, 1.16f, DoorH - 0.12f, steel, label);
+            d.displayName = label; d.openClip = SndDoorCreak; d.duration = 1.6f;
+            return d;
+        }
+        var d1 = SasDoor(xa, "Porte_Blindee_Sas_1", "la porte blindée du sas");
+        d1.locked = true; d1.requiresPower = true; d1.requiredKeyId = BadgeLabo;
+        d1.lockedMessage = "SAS LABORATOIRE — ACCÈS NIVEAU 2. Le lecteur refuse : il faut un badge.";
+        var d2 = SasDoor(xm, "Porte_Blindee_Sas_2", "la porte intérieure du sas");
+        d2.locked = true; d2.requiresPower = true;
+        d2.lockedMessage = "La porte intérieure du sas ne s'ouvre pas : pas de courant.";
+        var d3 = SasDoor(xb, "Porte_Blindee_Sas_3", "la porte du laboratoire");
+        d3.locked = true; d3.requiresPower = true;
+        d3.lockedMessage = "La porte du laboratoire ne s'ouvre pas : pas de courant.";
+        foreach (var x in new[] { (xa + xm) * 0.5f, (xm + xb) * 0.5f })
+        {
+            Stripes(L, new Vector3(x, y0, zc), Vector3.forward, 2.8f);
+            for (int k = 0; k < 4; k++) Cylinder(root, "Buse", new Vector3(x - 1.2f + k * 0.8f, y0 + h - 0.08f, zc), 0.04f, 0.1f, Quaternion.identity, metal, false);
+            var red = PointLight(L, new Vector3(x, y0 + h - 0.3f, zc + 1f), 5f, root);
+            red.color = new Color(1f, 0.12f, 0.06f); red.intensity = 0.7f;
+            Cube(root, "Lampe_Secours", new Vector3(x, y0 + h - 0.05f, zc + 1f), new Vector3(0.18f, 0.1f, 0.12f), Quaternion.identity, GlowMat("Lampe_Secours", new Color(1f, 0.1f, 0.05f), 2.5f), false, -1);
+        }
+        Plaque(L, "SAS DE SÉCURITÉ — LABORATOIRE", new Vector3(xa - 0.12f, y0 + 2.45f, zc), Vector3.left);
+        Plaque(L, "BUNKER 8", new Vector3(xb + 0.12f, y0 + 2.45f, zc), Vector3.right);
+        CaveView(L, "Vue_Sas_Labo", new Vector3(xa - 2.5f, y0, zc + 0.8f), new Vector3(xb, y0 + 1.2f, zc));
+        Marker(L, "Sas (bunker -> laboratoire)", new Vector3(xa - 1f, y0, zc), Color.cyan);
+    }
+
+    static void BuildLab8(LevelDef L, Plan p)
     {
         var root = Child(L.root, "Laboratoire");
         var lw = Mat("Labo_Mur", new Color(0.8f, 0.86f, 0.84f));
         var lf = Mat("Labo_Sol", new Color(0.8f, 0.84f, 0.84f));
         var lc = Mat("Labo_Plafond", new Color(0.7f, 0.72f, 0.72f));
         var mDoor = Mat("Porte_Labo", new Color(0.85f, 0.88f, 0.9f), 0.5f);
-        var spec = new List<(char, char)> { ('M', 'U'), ('U', '.') };
-        var rooms = BuildPlan(L, root, p, lw, lf, lc, spec, null, mDoor, LabNames);
+        var openings = new Dictionary<PEdge, Hole>
+        {
+            [new PEdge { horiz = false, a = 0, b = 7 }] = new Hole(p.Z(7) - p.cell * 0.5f, 1.2f, p.y, p.y + DoorH - 0.1f),    // sas (ouest)
+            [new PEdge { horiz = false, a = p.NX, b = VaultRow }] = new Hole(p.Z(VaultRow) - p.cell * 0.5f, 2.4f, p.y, p.y + 2.6f), // porte ronde (est) → -9
+        };
+        var rooms = BuildPlan(L, root, p, lw, lf, lc, new List<(char, char)> { ('R', 'V'), ('V', '.') }, openings, mDoor, LabNames);
         float y0 = p.y;
 
         var pl = new PlanLights { root = Child(root, "Eclairage") };
@@ -735,8 +783,6 @@ public static partial class EchoesMapGenerator
         var housing = Mat("Neon_Boitier", new Color(0.55f, 0.56f, 0.55f), 0.4f);
         PlanLighting(L, p, rooms, pl, tubeOff, housing);
         FinishLighting(pl, NeonTubeMat(), tubeOff);
-
-        BuildLabStairs(L, stairs, L.y, y0);
 
         foreach (var r in rooms.Values) FurnishLabRoom(L, r);
         var atrium = HallRect(p, '~'); if (atrium.HasValue) FurnishHall(L, atrium.Value, y0, p.h, "atrium");
@@ -931,6 +977,7 @@ public static partial class EchoesMapGenerator
                 var desk = Ph("metal_office_desk", r.C, 0f, new Vector3(1.8f, 0.8f, 0.9f));
                 Ph("SchoolChair_01", r.C + Vector3.back * 0.9f, 0f, new Vector3(0.5f, 0.9f, 0.5f));
                 Ph("classic_laptop", TopOf(desk, r.C + Vector3.up * 0.76f), 180f, new Vector3(0.38f, 0.3f, 0.3f), false);
+                PlaceItem(L, DirectionKey, TopOf(desk, r.C + Vector3.up * 0.76f) + new Vector3(0.55f, 0f, -0.1f), Rand(0f, 360f));
                 { var s = Next(); Ph("wooden_bookshelf_worn", Off(s, 0.3f), YawOf(s.n), new Vector3(1.8f, 2.1f, 0.5f)); }
                 { var s = Next(); Ph("vintage_cabinet_01", Off(s, 0.3f), YawOf(s.n), new Vector3(1.4f, 2f, 0.5f)); }
                 { var s = Next(); Ph("potted_plant_01", Off(s, 0.4f), 0f, new Vector3(0.7f, 1.3f, 0.7f)); }
@@ -958,6 +1005,19 @@ public static partial class EchoesMapGenerator
                 { var s = Next(); Ph("CoffeeCart_01", Off(s, 0.4f), YawOf(s.n), new Vector3(0.9f, 1.1f, 0.6f)); }
                 { var s = Next(); Ph("Television_01", Off(s, 0.3f), YawOf(s.n), new Vector3(0.6f, 0.5f, 0.5f)); }
                 break;
+            case 'Q': // quarantaine : lits isolés derrière des rideaux en plastique
+            {
+                var curtain = Mat("Rideau_Plastique", new Color(0.85f, 0.9f, 0.88f), 0.6f);
+                int k = 0;
+                foreach (var s in Slots(r, 2.6f, 1.3f, 1.6f))
+                {
+                    if (k++ % 2 == 1) continue;
+                    var bed = Off(s, 1.1f);
+                    Piece(L, new[] { "__aucun" }, KFurniture + "bedSingle", bed, YawOf(s.n), F(1.0f, 0.6f, 2.05f, YawOf(s.n)), mp);
+                    Cube(L.props, "Rideau", bed + s.n * 1.25f + Vector3.up * 1.2f, new Vector3(2.4f, 2.2f, 0.02f), Quaternion.LookRotation(s.n), curtain, false, -1);
+                }
+                break;
+            }
             case 'V': // vestiaires du labo
                 foreach (var s in Slots(r, 2.2f, 0.9f)) LockerBank(L.props, s.p, s.n, s.along, 4, Mat("Casier_Labo", new Color(0.82f, 0.84f, 0.85f), 0.4f), dark);
                 break;
@@ -969,17 +1029,14 @@ public static partial class EchoesMapGenerator
                 foreach (var pt in Grid(r, 3f, 3f, 3f)) Ph("cardboard_box_01", pt, Rand(0f, 360f), new Vector3(0.6f, 0.45f, 0.6f));
                 break;
             }
-            case 'C': // salle de contrôle : écrans (caméras de la résidence), pupitres, porte ronde scellée (-9) au mur ouest
+            case 'C': // salle de contrôle : écrans (caméras de la résidence), pupitres, console, porte ronde (mur est) vers le -9
             {
                 var screens = new List<Renderer>();
                 var sm = CctvScreenMat();
-                float xw = r.r.xMin + Wall * 0.5f + 0.02f, zc = r.r.center.y;
-                foreach (var dz in new[] { -4.6f, -2.8f, 2.8f, 4.6f })
+                float zn = r.r.yMax - Wall * 0.5f - 0.02f;
+                for (float x = r.r.xMin + 2f; x < r.r.xMax - 4.5f; x += 1.75f)
                     foreach (var yy in new[] { 1.35f, 2.4f })
-                        screens.Add(FlatTv(L, new Vector3(xw, y + yy, zc + dz), Vector3.right, 1.35f, sm));
-                // Deuxième mur d'écrans (nord), au-dessus des pupitres
-                foreach (var dx in new[] { 6f, 8f, 10f, 12f })
-                    screens.Add(FlatTv(L, new Vector3(r.r.xMin + dx, y + 1.9f, r.r.yMax - Wall * 0.5f - 0.02f), Vector3.back, 1.35f, sm));
+                        screens.Add(FlatTv(L, new Vector3(x, y + yy, zn), Vector3.back, 1.35f, sm));
                 var sys = new GameObject("Systeme_CCTV_Labo");
                 sys.transform.SetParent(L.props, false);
                 sys.transform.position = r.C + Vector3.up;
@@ -987,33 +1044,33 @@ public static partial class EchoesMapGenerator
                 cctv.screens = screens.ToArray();
                 cctv.activeDistance = 20f;
                 _labCctv = cctv;
-                foreach (var dz in new[] { -3.6f, 3.6f })
-                    for (int k = 0; k < 2; k++)
-                    {
-                        var at = new Vector3(r.r.xMin + 3.2f, y, zc + dz + (k == 0 ? -0.9f : 0.9f) * Mathf.Sign(dz));
-                        Ph("metal_office_desk", at, 90f, new Vector3(1.6f, 0.8f, 0.8f));
-                        MakeSeat(Ph("SchoolChair_01", at + Vector3.right * 0.9f, -90f, new Vector3(0.5f, 0.9f, 0.5f)), -90f, "S'asseoir devant les écrans");
-                        Ph("classic_laptop", at + Vector3.up * 0.76f, 90f, new Vector3(0.38f, 0.3f, 0.3f), false);
-                    }
-                foreach (var dx in new[] { 7f, 9f, 11f })
+                for (float x = r.r.xMin + 3f; x < r.r.xMax - 5f; x += 3.5f)
                 {
-                    var at = new Vector3(r.r.xMin + dx, y, r.r.yMax - 1.1f);
+                    var at = new Vector3(x, y, r.r.yMax - 1.6f);
                     Ph("metal_office_desk", at, 0f, new Vector3(1.6f, 0.8f, 0.8f));
-                    Ph("SchoolChair_01", at + Vector3.back * 0.9f, 0f, new Vector3(0.5f, 0.9f, 0.5f));
+                    MakeSeat(Ph("SchoolChair_01", at + Vector3.back * 0.9f, 0f, new Vector3(0.5f, 0.9f, 0.5f)), 0f, "S'asseoir devant les écrans");
+                    Ph("classic_laptop", at + Vector3.up * 0.76f, 180f, new Vector3(0.38f, 0.3f, 0.3f), false);
                 }
-                PlaceItem(L, "note_labo_3", new Vector3(r.r.xMin + 3.25f, y + 0.77f, zc - 4.2f), Rand(0f, 360f));
-                // Grande table de supervision, plan de la résidence, tableaux
-                var tableC = new Vector3(r.r.center.x + 3f, y, zc);
-                Cube(L.props, "Table_Supervision", tableC + Vector3.up * 0.45f, new Vector3(5f, 0.9f, 2.4f), Quaternion.identity, Mat("Meuble_Labo", new Color(0.8f, 0.82f, 0.82f), 0.4f), true, _layerFurniture);
-                Cube(L.props, "Plan_Residence", tableC + Vector3.up * 0.91f, new Vector3(3.2f, 0.01f, 1.6f), Quaternion.Euler(0f, 4f, 0f), Mat("Objet_Papier", new Color(0.88f, 0.85f, 0.76f), 0.1f), false, -1);
-                foreach (var dz in new[] { -1.6f, 1.6f })
-                    for (int k = -1; k <= 1; k++)
-                        Ph("SchoolChair_01", tableC + new Vector3(k * 1.4f, 0f, dz), dz < 0 ? 0f : 180f, new Vector3(0.5f, 0.9f, 0.5f));
-                foreach (var dz in new[] { -4f, 4f }) Ph("standing_chalkboard_01", new Vector3(r.r.xMax - 2.5f, y, zc + dz), -90f, new Vector3(1.6f, 1.9f, 0.7f));
-                for (int k = 0; k < 3; k++) { var s = Next(); if (s.n == Vector3.right) s = Next(); Ph("steel_frame_shelves_01", Off(s, 0.35f), YawOf(s.n), new Vector3(1.8f, 2f, 0.6f)); }
-                PlaqueBig(new LevelDef { number = L.number, y = y, h = LabH, props = L.props, root = L.root }, "PROJET ÉCHO — SALLE DE CONTRÔLE", new Vector3(r.r.center.x + 3f, y + 2.8f, r.r.yMin + 0.12f), Vector3.forward, 0.016f, 3.2f, 0.32f);
-                SealedRoundDoor(L, new Vector3(r.r.xMin + Wall * 0.5f + 0.2f, y + 1.45f, zc), Vector3.right);
-                CaveView(L, "Vue_Bunker_Controle", new Vector3(r.r.xMax - 1.5f, y, zc + 2.5f), new Vector3(r.r.xMin, y + 1.6f, zc));
+                PlaceItem(L, "note_labo_3", new Vector3(r.r.xMin + 3.2f, y + 0.77f, r.r.yMax - 1.4f), Rand(0f, 360f));
+                var tableC = new Vector3(r.r.center.x - 2f, y, r.r.yMin + 3f);
+                Cube(L.props, "Table_Supervision", tableC + Vector3.up * 0.45f, new Vector3(5f, 0.9f, 2.2f), Quaternion.identity, Mat("Meuble_Labo", new Color(0.8f, 0.82f, 0.82f), 0.4f), true, _layerFurniture);
+                Cube(L.props, "Plan_Residence", tableC + Vector3.up * 0.91f, new Vector3(3.2f, 0.01f, 1.5f), Quaternion.Euler(0f, 4f, 0f), Mat("Objet_Papier", new Color(0.88f, 0.85f, 0.76f), 0.1f), false, -1);
+                for (int k = -1; k <= 1; k++) Ph("SchoolChair_01", tableC + new Vector3(k * 1.4f, 0f, 1.5f), 180f, new Vector3(0.5f, 0.9f, 0.5f));
+                Ph("standing_chalkboard_01", new Vector3(r.r.xMin + 2f, y, r.r.yMin + 1.2f), 0f, new Vector3(1.6f, 1.9f, 0.7f));
+                PlaqueBig(new LevelDef { number = L.number, y = y, h = LabH, props = L.props, root = L.root }, "PROJET ÉCHO — SALLE DE CONTRÔLE", new Vector3(r.r.center.x - 2f, y + 2.8f, r.r.yMin + 0.12f), Vector3.forward, 0.016f, 3.2f, 0.32f);
+                // Porte ronde dans le mur est (l'ouverture du plan est sur la ligne VaultRow) + console de déverrouillage
+                float zd = PlanZ1 - VaultRow * PlanCell - PlanCell * 0.5f;
+                var vault = VaultRoundDoor(L, new Vector3(r.r.xMax - Wall * 0.5f - 0.22f, y + 1.3f, zd), Vector3.left);
+                var consoleAt = new Vector3(r.r.xMax - 1.2f, y, zd + 2.6f);
+                var console = Cube(L.props, "Console_Deverrouillage (E)", consoleAt + Vector3.up * 0.55f, new Vector3(0.8f, 1.1f, 0.6f), Quaternion.identity, Mat("Armoire_Electrique", new Color(0.3f, 0.36f, 0.3f), 0.35f), true, _layerFurniture);
+                Cube(L.props, "Console_Pupitre", consoleAt + new Vector3(-0.1f, 1.15f, 0f), new Vector3(0.7f, 0.06f, 0.5f), Quaternion.Euler(0f, 0f, 20f), Mat("TV_Cadre", new Color(0.03f, 0.03f, 0.035f), 0.75f), false, -1);
+                var led = Cube(L.props, "Console_Voyant", consoleAt + new Vector3(-0.41f, 0.95f, 0.15f), new Vector3(0.01f, 0.05f, 0.05f), Quaternion.identity, GlowMat("Voyant_Rouge", new Color(1f, 0.1f, 0.05f), 2f), false, -1);
+                NonStatic(led);
+                var vc = console.AddComponent<VaultConsole>();
+                vc.door = vault; vc.requiredKeyId = DirectionKey;
+                vc.led = led.GetComponent<Renderer>(); vc.ledOn = GlowMat("Voyant_Vert", new Color(0.1f, 1f, 0.2f), 2f);
+                Plaque(L, "DÉVERROUILLAGE D'URGENCE — DIRECTION", consoleAt + new Vector3(-0.45f, 1.6f, 0f), Vector3.left);
+                CaveView(L, "Vue_Bunker_Controle", new Vector3(r.r.xMin + 2f, y, r.r.yMin + 2f), new Vector3(r.r.xMax, y + 1.5f, zd));
                 break;
             }
             case 'M': break; // cabine du monte-charge (LiftCabin)
@@ -1094,28 +1151,46 @@ public static partial class EchoesMapGenerator
     }
 
     /// Porte ronde blindée, soudée : l'accès au -9.
-    static void SealedRoundDoor(LevelDef L, Vector3 dc, Vector3 inward)
+    /// Porte ronde blindée (l'accès au -9) : un battant (VaultDoor) qui recule puis roule sur le côté une fois déverrouillé.
+    static VaultDoor VaultRoundDoor(LevelDef L, Vector3 dc, Vector3 inward)
     {
         var steel = Mat("Porte_Blindee", new Color(0.32f, 0.34f, 0.33f), 0.55f);
-        var axis = Quaternion.FromToRotation(Vector3.up, inward);          // cylindre couché, face vers la pièce
+        var axis = Quaternion.FromToRotation(Vector3.up, inward);          // axe du disque vers la pièce
         var side = Vector3.Cross(Vector3.up, inward);
-        Cylinder(L.props, "Porte_Scellee_Cadre", dc, 1.55f, 0.25f, axis, Mat("Bande_Danger", new Color(0.85f, 0.68f, 0.08f), 0.3f), false);
-        var door = Cylinder(L.props, "Porte_Scellee (vers -9)", dc + inward * 0.12f, 1.35f, 0.3f, axis, steel, true);
+        // Cadre (fixe) : anneau jaune et noir, et coins de l'ouverture rectangulaire bouchés (le passage reste rond)
+        var stripe = Mat("Bande_Danger", new Color(0.85f, 0.68f, 0.08f), 0.3f);
+        for (int k = 0; k < 20; k++)
+        {
+            float a = k * Mathf.PI * 2f / 20f;
+            var at = dc + inward * 0.04f + Vector3.up * (Mathf.Sin(a) * 1.55f) + side * (Mathf.Cos(a) * 1.55f);
+            Cube(L.props, "Cadre_Porte_Ronde", at, new Vector3(0.5f, 0.2f, 0.12f), Quaternion.AngleAxis(a * Mathf.Rad2Deg + 90f, inward) * Quaternion.LookRotation(inward), k % 2 == 0 ? stripe : steel, false, -1);
+        }
+        var wallMat = Mat("Labo_Mur", new Color(0.8f, 0.86f, 0.84f));
+        foreach (var sy in new[] { -1f, 1f })
+            foreach (var sx in new[] { -1f, 1f })
+                Cube(L.props, "Coin_Ouverture", dc - inward * 0.12f + Vector3.up * (sy * 1.3f) + side * (sx * 1.2f), new Vector3(0.8f, 0.8f, 0.3f), Quaternion.AngleAxis(45f, inward) * Quaternion.LookRotation(inward), wallMat, true, _layerWalls);
+        // Battant mobile : parent non mis à l'échelle (up = vers la pièce), pièces en enfants
+        var leaf = new GameObject("Porte_Ronde (vers -9)").transform;
+        leaf.SetParent(L.props, false);
+        leaf.SetPositionAndRotation(dc + inward * 0.12f, axis);
+        Cylinder(leaf, "Porte_Ronde_Disque", leaf.position, 1.45f, 0.32f, axis, steel, true);
         foreach (var a in new[] { 0f, 60f, 120f })
-            Cube(L.props, "Verrou", dc + inward * 0.3f, new Vector3(0.14f, 2.4f, 0.12f), Quaternion.AngleAxis(a, inward) * Quaternion.LookRotation(inward), steel, false, -1);
-        Cylinder(L.props, "Volant_Central", dc + inward * 0.38f, 0.35f, 0.06f, axis, Mat("Volant_Rouge", new Color(0.5f, 0.08f, 0.05f), 0.4f), false);
+            Cube(leaf, "Verrou", dc + inward * 0.3f, new Vector3(0.14f, 2.4f, 0.12f), Quaternion.AngleAxis(a, inward) * Quaternion.LookRotation(inward), steel, false, -1);
+        Cylinder(leaf, "Volant_Central", dc + inward * 0.38f, 0.35f, 0.06f, axis, Mat("Volant_Rouge", new Color(0.5f, 0.08f, 0.05f), 0.4f), false);
         for (int k = 0; k < 8; k++)
         {
             float a = k * Mathf.PI / 4f;
-            Cube(L.props, "Soudure", dc + inward * 0.28f + Vector3.up * (Mathf.Sin(a) * 1.38f) + side * (Mathf.Cos(a) * 1.38f), new Vector3(0.22f, 0.22f, 0.06f), Quaternion.AngleAxis(a * Mathf.Rad2Deg, inward) * Quaternion.LookRotation(inward), Mat("Soudure", new Color(0.18f, 0.16f, 0.14f), 0.3f), false, -1);
+            Cube(leaf, "Soudure", dc + inward * 0.29f + Vector3.up * (Mathf.Sin(a) * 1.3f) + side * (Mathf.Cos(a) * 1.3f), new Vector3(0.22f, 0.22f, 0.06f), Quaternion.AngleAxis(a * Mathf.Rad2Deg, inward) * Quaternion.LookRotation(inward), Mat("Soudure", new Color(0.18f, 0.16f, 0.14f), 0.3f), false, -1);
         }
-        var sd = door.AddComponent<SealedDoor>();
-        sd.label = "Examiner la porte scellée";
-        sd.message = "Une porte ronde, blindée, soudée sur tout son pourtour. Gravé dans l'acier : « -9 ».\nDe l'autre côté, quelque chose frappe. Trois coups. Puis plus rien.";
-        NonStatic(door);
-        Plaque(L, "ACCÈS -9 — SCELLÉ PAR ORDRE", dc + inward * 0.25f + Vector3.up * 1.85f, inward);
+        var vd = leaf.gameObject.AddComponent<VaultDoor>();
+        vd.sealedMessage = "Une porte ronde, blindée, soudée sur tout son pourtour. Gravé dans l'acier : « -9 — EXPÉRIENCE ÉCHO — NE JAMAIS OUVRIR ».\nDe l'autre côté, quelque chose frappe. Trois coups. Puis plus rien.";
+        vd.slide = side * 3.05f;
+        NonStatic(leaf.gameObject);
+        // Mur derrière : rien (l'ouverture du plan mène au -9). Panneaux, lumière rouge, repère
+        Plaque(L, "ACCÈS -9 — SCELLÉ PAR ORDRE", dc + inward * 0.25f + Vector3.up * 1.9f, inward);
         var red = PointLight(L, dc + inward * 1.2f + Vector3.up * 1.6f, 5f, L.props);
         red.color = new Color(1f, 0.15f, 0.08f); red.intensity = 0.6f;
-        Marker(L, "Porte_Scellee (vers -9)", dc + inward * 1.5f + Vector3.down * 1.45f, Color.red);
+        Marker(L, "Porte_Ronde (vers -9)", dc + inward * 1.5f + Vector3.down * 1.45f, Color.red);
+        return vd;
     }
 }

@@ -32,6 +32,14 @@ public static partial class EchoesMapGenerator
         "JOURNAL DU SUPERVISEUR\n\nIls ne descendent pas par hasard. Le niveau les appelle.\n\nOn a scellé le -9 de notre côté. Je ne suis plus sûr que ce soit de notre côté qu'il fallait le faire.\n\nCelui qui atteindra le -9 ne remontera pas comme il est descendu.",
         // 4 : bord du gouffre
         "Équipe de relève, 3e rotation.\n\nLes échelles tiennent jusqu'au fond, mais le troisième palier a du jeu.\nNe pas regarder en bas trop longtemps : on a l'impression que le puits respire.\n\n— M.",
+        // 5 : bureau du commandant
+        "ORDRE DE MISSION — Bunker 8\n\nAssurer la sécurité du laboratoire voisin.\nNe pas interroger le personnel scientifique.\nEn cas d'incident au -9 : sceller, puis évacuer par le gouffre.\n\nNe jamais remonter par la résidence.",
+        // 6 : salle radio
+        "JOURNAL RADIO\n\n23 h 52 : la résidence signale un étudiant disparu au sous-sol. Consigne : ne rien faire.\n00 h 14 : la résidence signale des pas sous le niveau 0. Consigne : ne rien faire.\n00 h 31 : plus de réponse de la résidence.\n00 h 32 : quelqu'un respire dans le combiné.",
+        // 7 : campement de l'expédition (-9)
+        "EXPÉDITION 3 — jour 2\n\nLa paroi est chaude. Quand on pose la main dessus, on sent un pouls. Lent.\nIl accélère quand on parle.\n\nDupont dit que ça écoute. On a arrêté de parler.",
+        // 8 : près du cœur (-9)
+        "On croyait étudier quelque chose. C'est lui qui nous étudiait.\n\nLa résidence, les étudiants, les caméras… tout remonte jusqu'ici. Il a faim des gens au-dessus.\n\nNe le réveille pas.",
     };
 
     /// Objets du -8 : badge du laboratoire et documents.
@@ -45,12 +53,15 @@ public static partial class EchoesMapGenerator
         }, 0.001f);
         _items[BadgeLabo] = SaveItem(BadgeLabo, "Badge « Laboratoire — Niv. 2 »", "Un badge plastifié, la photo est effacée. Au dos : « Projet ÉCHO — accès laboratoire ».",
             ItemKind.Key, card, 0.12f, i => i.keyId = BadgeLabo);
+        var cleModel = AssetDatabase.LoadAssetAtPath<GameObject>(ItemsFolder + "/Prefabs/Cle.prefab");
+        _items[DirectionKey] = SaveItem(DirectionKey, "Clé « DIRECTION »", "Une clé plate, lourde, accrochée à une étiquette rouge : « Déverrouillage d'urgence — Direction uniquement ».",
+            ItemKind.Key, cleModel, 0.13f, i => i.keyId = DirectionKey);
         var feuille = AssetDatabase.LoadAssetAtPath<GameObject>(ItemsFolder + "/Prefabs/Feuille.prefab");
         for (int k = 0; k < LabNoteTexts.Length; k++)
         {
             string text = LabNoteTexts[k];
-            _items["note_labo_" + k] = SaveItem("note_labo_" + k, k == 4 ? "Message griffonné" : "Document du bunker",
-                k == 4 ? "Un papier coincé sous une pierre, au bord du puits." : "Une feuille dactylographiée, tamponnée « CONFIDENTIEL ».",
+            _items["note_labo_" + k] = SaveItem("note_labo_" + k, (k == 4 || k >= 7) ? "Message griffonné" : "Document du bunker",
+                k == 4 ? "Un papier coincé sous une pierre, au bord du puits." : k >= 7 ? "Une page arrachée à un carnet d'expédition, tiède au toucher." : "Une feuille dactylographiée, tamponnée « CONFIDENTIEL ».",
                 ItemKind.Note, feuille, 0.2f, i => i.noteText = text);
         }
     }
@@ -64,7 +75,7 @@ public static partial class EchoesMapGenerator
         float west = GouffreX - GouffreTubeR - 1f, east = bunker.X(bunker.NX);
         L.xMid = (west + east) * 0.5f; L.halfX = (east - west) * 0.5f;
         L.zMin = bunker.Z(bunker.NZ); L.zMax = bunker.Z(0);
-        L.zoneH = (CaveY0 + 0.5f) - L.y;   // la zone englobe le bas du gouffre (sous les grottes)
+        L.zoneH = -81.5f - L.y;   // la zone englobe le bas du gouffre (sous les grottes)
 
         BuildGouffre(L);
         BuildBunker8(L, bunker);

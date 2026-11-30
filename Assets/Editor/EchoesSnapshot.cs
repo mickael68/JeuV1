@@ -120,7 +120,12 @@ public static class EchoesSnapshot
             ("◆ Vue_Grand_hall", "bunker_hall", 1.6f, 6f),
             ("◆ Vue_Grand_hangar", "bunker_hangar", 1.6f, 6f),
             ("◆ Vue_Grand_atrium", "labo_atrium", 1.6f, 6f),
-            ("◆ Vue_Escalier_Labo", "bunker_escalier", 1.6f, 30f) })
+            ("◆ Vue_Sas_Labo", "bunker_sas_labo", 1.6f, 4f),
+            ("◆ Vue_Organique_Entree", "organique_entree", 1.6f, 4f),
+            ("◆ Vue_Organique_Antichambre", "organique_antichambre", 1.6f, 8f),
+            ("◆ Vue_Organique_Coeur", "organique_coeur", 1.6f, -8f),
+            ("◆ Vue_Organique_Bassin", "organique_bassin", 1.6f, 12f),
+            ("◆ Vue_Organique_Campement", "organique_campement", 1.6f, 18f) })
         {
         var studioView = GameObject.Find(markerName);
         if (studioView != null)

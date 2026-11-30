@@ -17,6 +17,8 @@ public class FloorZone : MonoBehaviour
     public int floorNumber;
     public string displayName;
     [Range(0, 5)] public int dangerLevel;
+    [Tooltip("Point d'arrivée du mode dev (F2/F3) quand l'étage n'a pas de NavMesh (grottes).")]
+    public Transform devSpawn;
 
     [Header("Ambiance")]
     [Tooltip("Si vrai, l'étage impose son ambiance (prend le dessus sur DayNightCycle).")]

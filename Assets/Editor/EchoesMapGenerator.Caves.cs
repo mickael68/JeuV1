@@ -14,11 +14,24 @@ using UnityEngine;
 /// </summary>
 public static partial class EchoesMapGenerator
 {
-    // Volume du réseau : x, z ∈ [-90, 90], y ∈ [-82, -33] (le haut affleure le sol du -6)
-    const float CaveX0 = -90f, CaveY0 = -82f, CaveZ0 = -90f, CaveStep = 0.5f;
-    const int CaveNX = 361, CaveNY = 99, CaveNZ = 361;
+    // Grille du réseau en cours de construction (le -7, puis le -9 réutilisent le même générateur).
+    // -7 : x, z ∈ [-90, 90], y ∈ [-82, -33] (le haut affleure le sol du -6)
+    static float CaveX0 = -90f, CaveY0 = -82f, CaveZ0 = -90f;
+    const float CaveStep = 0.5f;
+    static int CaveNX = 361, CaveNY = 99, CaveNZ = 361;
     const int CaveChunk = 48;
-    const string CaveMeshPath = MatFolder + "/CaveMeshes.asset";
+    static string CaveMeshPath = MatFolder + "/CaveMeshes.asset";
+    /// Cases du bord de la grille laissées ouvertes (entrées) ; les autres sont fermées.
+    static System.Func<int, int, int, Vector3, bool> _caveBorderOpen;
+    static Material _caveMat;          // null : roche triplanaire
+    static int _caveSmooth = 2;        // passes de lissage
+
+    static void UseCaveGrid(float x0, float y0, float z0, int nx, int ny, int nz, string meshPath,
+        System.Func<int, int, int, Vector3, bool> borderOpen, Material mat, int smooth)
+    {
+        CaveX0 = x0; CaveY0 = y0; CaveZ0 = z0; CaveNX = nx; CaveNY = ny; CaveNZ = nz;
+        CaveMeshPath = meshPath; _caveBorderOpen = borderOpen; _caveMat = mat; _caveSmooth = smooth;
+    }
 
     // Faille au sol du -6 : ouverte dans le champ (vide) et trou un peu plus petit dans la dalle (elle recouvre les bords)
     static readonly Rect CaveOpenRect = Rect.MinMaxRect(5f, 1.5f, 13f, 4.5f);
@@ -56,6 +69,9 @@ public static partial class EchoesMapGenerator
 
     static void BuildCaveLevel(LevelDef L)
     {
+        UseCaveGrid(-90f, -82f, -90f, 361, 99, 361, MatFolder + "/CaveMeshes.asset",
+            (x, y, z, p) => (y == 0 && GouffreOpenRect.Contains(new Vector2(p.x, p.z))) || (y == CaveNY - 1 && CaveOpenRect.Contains(new Vector2(p.x, p.z))),
+            null, 2);
         L.halfX = 90f;
         L.zMin = CaveZ0;
         L.zMax = CaveZ0 + (CaveNZ - 1) * CaveStep;
@@ -205,6 +221,13 @@ public static partial class EchoesMapGenerator
 
         ResetCavePropMeshes();
         DecorateCaveEntrance(D);
+        if (CaveFloor(nodes[0].c, out var hs)) // arrivée du mode dev : la première salle
+        {
+            var spawn = new GameObject("Arrivee_-7").transform;
+            spawn.SetParent(root, false);
+            spawn.position = hs.point + Vector3.up * 0.2f;
+            L.devSpawn = spawn;
+        }
         foreach (var n in nodes)
         {
             switch (n.role)
@@ -362,9 +385,8 @@ public static partial class EchoesMapGenerator
                 {
                     int i = CI(x, y, z);
                     var p = CP(x, y, z);
-                    bool border = x == 0 || z == 0 || (y == 0 && !GouffreOpenRect.Contains(new Vector2(p.x, p.z))) || x == CaveNX - 1 || z == CaveNZ - 1;
-                    bool top = y == CaveNY - 1;
-                    if (border || (top && !CaveOpenRect.Contains(new Vector2(p.x, p.z)))) { f[i] = -2f; continue; }
+                    bool border = x == 0 || z == 0 || y == 0 || x == CaveNX - 1 || z == CaveNZ - 1 || y == CaveNY - 1;
+                    if (border && !(_caveBorderOpen != null && _caveBorderOpen(x, y, z, p))) { f[i] = -2f; continue; }
                     if (f[i] < -3f) continue;
                     float k = amp[i];
                     if (y > 0 && y < CaveNY - 1 && x > 0 && x < CaveNX - 1 && z > 0 && z < CaveNZ - 1 && flat[i] > -1.5f && flat[i] < 1.5f)
@@ -486,7 +508,7 @@ public static partial class EchoesMapGenerator
         var nb = new List<int>[verts.Count];
         void Link(int u, int w) { (nb[u] ??= new List<int>(6)).Add(w); }
         foreach (var (a, b, c, d, _) in quads) { Link(a, b); Link(b, c); Link(c, d); Link(d, a); Link(b, a); Link(c, b); Link(d, c); Link(a, d); }
-        for (int pass = 0; pass < 2; pass++)
+        for (int pass = 0; pass < _caveSmooth; pass++)
         {
             var next = new Vector3[verts.Count];
             for (int i = 0; i < verts.Count; i++)
@@ -510,7 +532,7 @@ public static partial class EchoesMapGenerator
         AssetDatabase.DeleteAsset(CaveMeshPath);
         var container = new Mesh { name = "CaveMeshes" };
         AssetDatabase.CreateAsset(container, CaveMeshPath);
-        var mRock = CaveRockMaterial();
+        var mRock = _caveMat != null ? _caveMat : CaveRockMaterial();
 
         var byChunk = new Dictionary<int, List<int>>();
         for (int q = 0; q < quads.Count; q++)
@@ -542,7 +564,7 @@ public static partial class EchoesMapGenerator
                 tris.Add(la); tris.Add(lb); tris.Add(lc);
                 tris.Add(la); tris.Add(lc); tris.Add(ld);
             }
-            var mesh = new Mesh { name = "Grotte_" + meshCount };
+            var mesh = new Mesh { name = (_caveMat != null ? "Organique_" : "Grotte_") + meshCount };
             if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(v); mesh.SetNormals(nn); mesh.SetUVs(0, uv);
             mesh.SetTriangles(tris, 0);
