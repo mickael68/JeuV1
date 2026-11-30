@@ -67,19 +67,41 @@ public class DevMode : MonoBehaviour
 
         int idx = FloorZone.Current != null ? zones.FindIndex(z => z.floorNumber == FloorZone.Current.floorNumber && z.displayName == FloorZone.Current.displayName) : -1;
         if (idx < 0) { int n = NearestFloor(zones, player.transform.position.y); idx = zones.FindIndex(z => z.floorNumber == n); }
-        int ti = idx + (dir > 0 ? 1 : -1);
-        var target = ti >= 0 && ti < zones.Count ? zones[ti] : null;
-        if (target == null) { HudMessage.Show(dir > 0 ? "Déjà au niveau le plus haut." : "Déjà au niveau le plus bas.", 2f); return; }
-
-        if (target.devSpawn != null)
+        // On essaie le niveau suivant ; s'il n'offre aucun point sûr, on passe au suivant dans la même direction
+        for (int ti = idx + (dir > 0 ? 1 : -1); ti >= 0 && ti < zones.Count; ti += dir > 0 ? 1 : -1)
         {
-            player.Teleport(target.devSpawn.position + Vector3.up * 0.1f, target.devSpawn.rotation);
+            var target = zones[ti];
+            Vector3 spot; Quaternion rot = player.transform.rotation;
+            if (target.devSpawn != null) { spot = target.devSpawn.position; rot = target.devSpawn.rotation; }
+            else if (!FindSpot(target, out spot) && !FindSpotPhysics(target, out spot)) continue;
+            player.Teleport(spot + Vector3.up * 0.1f, rot);
             HudMessage.Show("[Dev] " + target.displayName, 2.5f);
             return;
         }
-        if (!FindSpot(target, out var spot)) { HudMessage.Show("Pas d'endroit sûr trouvé au " + target.displayName, 2.5f); return; }
-        player.Teleport(spot + Vector3.up * 0.1f, player.transform.rotation);
-        HudMessage.Show("[Dev] " + target.displayName, 2.5f);
+        HudMessage.Show(dir > 0 ? "Déjà au niveau le plus haut." : "Déjà au niveau le plus bas.", 2f);
+    }
+
+    /// Sans NavMesh : on cherche un sol (rayon vers le bas) dans le volume, avec la place de tenir debout.
+    static bool FindSpotPhysics(FloorZone zone, out Vector3 spot)
+    {
+        spot = Vector3.zero;
+        var b = zone.GetComponent<Collider>().bounds;
+        float best = float.MaxValue;
+        bool found = false;
+        for (float x = b.min.x + 1f; x < b.max.x; x += 2f)
+            for (float z = b.min.z + 1f; z < b.max.z; z += 2f)
+            {
+                var from = new Vector3(x, b.max.y - 0.1f, z);
+                foreach (var h in Physics.RaycastAll(from, Vector3.down, b.size.y + 0.5f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    var p = h.point;
+                    if (p.y < b.min.y - 0.3f || h.normal.y < 0.7f) continue;
+                    if (Physics.CheckCapsule(p + Vector3.up * 0.45f, p + Vector3.up * 1.5f, 0.3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    float d = new Vector2(p.x - b.center.x, p.z - b.center.z).sqrMagnitude;
+                    if (d < best) { best = d; spot = p; found = true; }
+                }
+            }
+        return found;
     }
 
     static float Volume(FloorZone z)
