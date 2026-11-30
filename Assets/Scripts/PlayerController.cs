@@ -177,11 +177,37 @@ public class PlayerController : MonoBehaviour
         // Réglages toujours appliqués, même à une lampe déjà présente
         _flashlight.type = LightType.Spot;
         _flashlight.color = flashlightColor;
-        _flashlight.intensity = beamIntensity;
-        _flashlight.range = beamRange;
-        _flashlight.spotAngle = beamAngle;
-        _flashlight.innerSpotAngle = beamInnerAngle;
         _flashlight.shadows = LightShadows.Soft;
+        ApplyFlashlightMode();
+    }
+
+    // ── Réglage de la lampe : plus elle éclaire, plus elle vide la pile ──
+    public struct BeamMode { public string name; public float intensity, range, angle, drain; }
+    public static readonly BeamMode[] BeamModes =
+    {
+        // faible : petite flaque de lumière jaunâtre à quelques mètres ; puissante : faisceau blanc qui porte loin
+        new BeamMode { name = "faible",   intensity = 0.12f, range = 0.3f, angle = 0.85f, drain = 0.35f },
+        new BeamMode { name = "normale",  intensity = 0.7f,  range = 0.85f, angle = 1f,   drain = 1f },
+        new BeamMode { name = "puissante", intensity = 3f,   range = 2.5f, angle = 1.25f, drain = 3.5f },
+    };
+    public int FlashlightMode { get; private set; } = 1;
+    public BeamMode CurrentBeam => BeamModes[FlashlightMode];
+    /// Intensité voulue pour le réglage actuel (avant l'effet de la pile faible).
+    public float BeamIntensity => beamIntensity * CurrentBeam.intensity;
+
+    private void ApplyFlashlightMode()
+    {
+        if (_flashlight == null) return;
+        var m = CurrentBeam;
+        _flashlight.intensity = beamIntensity * m.intensity;
+        _flashlight.range = beamRange * m.range;
+        _flashlight.spotAngle = Mathf.Min(120f, beamAngle * m.angle);
+        _flashlight.innerSpotAngle = Mathf.Min(_flashlight.spotAngle - 2f, beamInnerAngle * m.angle);
+        if (FlashlightMode == 2) _flashlight.innerSpotAngle = _flashlight.spotAngle * 0.8f; // cœur large : toute la zone est en pleine lumière
+        // Teinte : jaune-orangé quand elle est faible (ampoule sous-alimentée), blanc pur quand elle est poussée
+        _flashlight.color = FlashlightMode == 0 ? flashlightColor * new Color(1f, 0.72f, 0.42f)
+                          : FlashlightMode == 2 ? Color.Lerp(flashlightColor, Color.white, 0.6f)
+                          : flashlightColor;
     }
 
     private void SetupPauseMenu()
@@ -255,6 +281,13 @@ public class PlayerController : MonoBehaviour
 
     private void HandleFlashlight()
     {
+        if (_flashlight != null && KeyBindings.Down(GameAction.FlashlightMode))
+        {
+            FlashlightMode = (FlashlightMode + 1) % BeamModes.Length;
+            ApplyFlashlightMode();
+            string[] hint = { "économise la pile", "", "vide vite la pile" };
+            HudMessage.Show("Lampe " + CurrentBeam.name + (hint[FlashlightMode] != "" ? " — " + hint[FlashlightMode] : ""), 1.8f);
+        }
         if (_flashlight == null || !KeyBindings.Down(GameAction.Flashlight)) return;
         if (!_flashlight.enabled && FlashlightBattery.Instance != null && FlashlightBattery.Instance.Charge <= 0f)
         {

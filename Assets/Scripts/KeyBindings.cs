@@ -13,6 +13,7 @@ public enum GameAction
     Crouch,
     Interact,
     Flashlight,
+    FlashlightMode,
     UseItem,
     DropItem,
     Inventory,
@@ -39,6 +40,7 @@ public static class KeyBindings
         [GameAction.Crouch] = KeyCode.LeftControl,
         [GameAction.Interact] = KeyCode.E,
         [GameAction.Flashlight] = KeyCode.F,
+        [GameAction.FlashlightMode] = KeyCode.R,
         [GameAction.UseItem] = KeyCode.Mouse0,
         [GameAction.DropItem] = KeyCode.G,
         [GameAction.Inventory] = KeyCode.Tab,
@@ -47,7 +49,7 @@ public static class KeyBindings
     public static readonly GameAction[] All =
     {
         GameAction.Forward, GameAction.Backward, GameAction.Left, GameAction.Right,
-        GameAction.Jump, GameAction.Sprint, GameAction.Crouch, GameAction.Interact, GameAction.Flashlight,
+        GameAction.Jump, GameAction.Sprint, GameAction.Crouch, GameAction.Interact, GameAction.Flashlight, GameAction.FlashlightMode,
         GameAction.UseItem, GameAction.DropItem, GameAction.Inventory,
     };
 
@@ -128,6 +130,7 @@ public static class KeyBindings
             case GameAction.Crouch: return "S'accroupir";
             case GameAction.Interact: return "Interagir";
             case GameAction.Flashlight: return "Lampe torche";
+            case GameAction.FlashlightMode: return "Puissance de la lampe";
             case GameAction.UseItem: return "Utiliser l'objet";
             case GameAction.DropItem: return "Lâcher l'objet";
             case GameAction.Inventory: return "Détail de l'inventaire";

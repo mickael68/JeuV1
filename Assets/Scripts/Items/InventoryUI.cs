@@ -22,6 +22,8 @@ public class InventoryUI : MonoBehaviour
     private TextMeshProUGUI _name, _detailTitle, _detailBody;
     private GameObject _details;
     private Image _batteryFill;
+    private TextMeshProUGUI _batteryLabel;
+    private int _shownMode = -1;
     private TMP_FontAsset _font;
     private float _nameHideAt;
 
@@ -94,6 +96,7 @@ public class InventoryUI : MonoBehaviour
         _batteryFill.color = new Color(1f, 0.85f, 0.45f, 0.9f);
         var lbl = Text("Libelle", batt, new Vector2(0.5f, 1f), new Vector2(0f, 14f), new Vector2(140f, 22f), 16f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.55f));
         lbl.text = "Lampe";
+        _batteryLabel = lbl;
 
         // Panneau de détail (Tab)
         var d = Rect("Detail", transform, new Vector2(0.5f, 0f), new Vector2(0f, 260f), new Vector2(620f, 170f));
@@ -151,6 +154,13 @@ public class InventoryUI : MonoBehaviour
         {
             _batteryFill.rectTransform.sizeDelta = new Vector2(114f * fb.Charge, 12f);
             _batteryFill.color = fb.Charge < 0.2f ? new Color(1f, 0.3f, 0.25f, 0.9f) : new Color(1f, 0.85f, 0.45f, 0.9f);
+            var pc = PlayerController.Instance;
+            if (pc != null && _batteryLabel != null && pc.FlashlightMode != _shownMode)
+            {
+                _shownMode = pc.FlashlightMode;
+                string[] names = { "Lampe : faible", "Lampe", "Lampe : forte" };
+                _batteryLabel.text = names[_shownMode];
+            }
         }
     }
 }
