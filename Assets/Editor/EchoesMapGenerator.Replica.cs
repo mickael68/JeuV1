@@ -91,7 +91,7 @@ public static partial class EchoesMapGenerator
         Physics.SyncTransforms();
 
         // Pelouse morte devant et autour de la réplique
-        Box(root, "Pelouse_Morte", new Vector3(C.x - 34f, ReplicaFloor - 0.6f, C.z - 25f), new Vector3(C.x + 42f, ReplicaGround, C.z + 25f),
+        Box(root, "Pelouse_Morte", new Vector3(C.x - 34f, ReplicaFloor - 0.6f, C.z - 25f), new Vector3(C.x + 42f, ReplicaGround - 0.06f, C.z + 25f), // un peu sous les dalles : sinon elles scintillent
             Mat("Herbe_Morte", new Color(0.16f, 0.15f, 0.11f)), _layerGround);
 
         var spawn = new GameObject("Arrivee_-10").transform;
