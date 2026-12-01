@@ -64,13 +64,15 @@ public static partial class EchoesMapGenerator
         float Snap(float v, float o) => o + Mathf.Round((v - o) / CaveStep) * CaveStep;
         float x0 = Snap(C.x - 51f, OrgX0), x1 = _helixC.x + HelixR + 4f;
         float z0 = Snap(C.z - 41f, OrgZ0), z1 = C.z + 41f;
-        float yTop = OrgY0, y0 = yTop - 76 * CaveStep;   // -170
-        int nx = Mathf.CeilToInt((x1 - x0) / CaveStep) + 1, nz = Mathf.CeilToInt((z1 - z0) / CaveStep) + 1, ny = 77;
+        // La grille monte 3 m dans le -9 : les deux maillages se chevauchent dans la descente (sinon fente au raccord)
+        const int overlap = 6;
+        float yTop = OrgY0 + overlap * CaveStep, y0 = OrgY0 - 76 * CaveStep;   // -129 … -170
+        int nx = Mathf.CeilToInt((x1 - x0) / CaveStep) + 1, nz = Mathf.CeilToInt((z1 - z0) / CaveStep) + 1, ny = 77 + overlap;
         UseCaveGrid(x0, y0, z0, nx, ny, nz, MatFolder + "/CaveMeshes10.asset",
             (x, y, z, p) => y == CaveNY - 1 && HelixRing(p), null, 2);
         L.xMid = x0 + (nx - 1) * CaveStep * 0.5f; L.halfX = (nx - 1) * CaveStep * 0.5f;
         L.zMin = z0; L.zMax = z0 + (nz - 1) * CaveStep;
-        L.y = y0; L.h = yTop - y0;
+        L.y = y0; L.h = OrgY0 - y0;   // la zone du -10 s'arrête au plan de jonction
 
         _caveShapes = new List<CaveShape>(_helixShapes);
         // Voûte immense + sol presque plat (galette), bords irréguliers
@@ -87,7 +89,19 @@ public static partial class EchoesMapGenerator
 
         var root = Child(L.root, "Caverne");
         root.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-        BuildCaveMeshes(root, BuildCaveField(), L);
+        var field = BuildCaveField();
+        // Dans le chevauchement, la descente du -10 est un peu plus large que celle du -9 : sa paroi reste cachée
+        // derrière la chair du -9 et bouche le bord ouvert de son maillage.
+        for (int z = 0; z < CaveNZ; z++)
+            for (int y = 0; y < CaveNY; y++)
+                for (int x = 0; x < CaveNX; x++)
+                {
+                    var p = CP(x, y, z);
+                    if (p.y < OrgY0 - 2f || !HelixRing(p)) continue;
+                    int i = CI(x, y, z);
+                    field[i] += 0.4f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(OrgY0 - 2f, OrgY0 - 0.5f, p.y));
+                }
+        BuildCaveMeshes(root, field, L);
         Physics.SyncTransforms();
 
         // Pelouse morte devant et autour de la réplique
