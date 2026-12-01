@@ -31,7 +31,8 @@ public static partial class EchoesMapGenerator
         float y0 = L.y; // sol du labo (porte ronde) = -100
         var mat = OrganicMaterial();
         UseCaveGrid(OrgX0, OrgY0, OrgZ0, OrgNX, OrgNY, OrgNZ, MatFolder + "/CaveMeshes9.asset",
-            (x, y, z, p) => x == 0 && Mathf.Abs(p.z - VaultDoorZ) < 1.5f && p.y > -100.4f && p.y < -97.3f, mat, 4);
+            (x, y, z, p) => (x == 0 && Mathf.Abs(p.z - VaultDoorZ) < 1.5f && p.y > -100.4f && p.y < -97.3f) || (y == 0 && HelixRing(p)), mat, 4);
+        _helixShapes = null; _helixPts = null;
         L.xMid = OrgX0 + (OrgNX - 1) * CaveStep * 0.5f; L.halfX = (OrgNX - 1) * CaveStep * 0.5f;
         L.zMin = OrgZ0; L.zMax = OrgZ0 + (OrgNZ - 1) * CaveStep;
         L.y = OrgY0; L.h = (OrgNY - 1) * CaveStep;
@@ -119,6 +120,9 @@ public static partial class EchoesMapGenerator
             alcoveTubes.Add(WindingPath(m, c, 3f, 1.5f));
         }
 
+        // 2 ter) Derrière le cœur : la descente en colimaçon vers le -10 (même tube dans les deux grilles)
+        var helix = HelixPath(nodes[heart], nodes[0].c);
+
         // 3) Formes du vide (peu de bruit : surfaces lisses)
         AddTube(new List<Vector3> { new Vector3(139.6f, -99.0f, VaultDoorZ), new Vector3(146f, -99.1f, VaultDoorZ), new Vector3(153f, -100.2f, -75f), nodes[0].c + new Vector3(-4f, 0f, -1f) }, 1.55f, 0.15f);
         foreach (var n in nodes)
@@ -139,6 +143,9 @@ public static partial class EchoesMapGenerator
             else AddTube(e.pts, e.r, 0.4f);
         }
         foreach (var t in alcoveTubes) AddTube(t, 1.9f, 0.4f);
+        int helixFirst = _caveShapes.Count;
+        AddTube(helix, 2.3f, 0.2f);
+        _helixShapes = _caveShapes.GetRange(helixFirst, _caveShapes.Count - helixFirst);
 
         // 4) Champ + surface (matériau organique, lissage renforcé)
         var root = Child(L.root, "Organique");
@@ -194,6 +201,9 @@ public static partial class EchoesMapGenerator
         foreach (var n in nodes) spots.Add(n.c);
         foreach (var e in edges) foreach (var p in e.pts) spots.Add(p);
         for (int k = 0; k < 18; k++) pods.Add(spots[_rng.Next(spots.Count)]);
+        // La descente : quelques poches le long du colimaçon (dans la partie du -9)
+        for (int k = 2; k < helix.Count; k += 4) if (helix[k].y > OrgY0 + 1f) pods.Add(helix[k]);
+        Marker(D, "Descente_vers_-10", helix[0], Color.magenta);
         int podLights = 0;
         foreach (var p in pods)
             if (CaveFloor(p, out var hp)) OrganicPod(D, hp.point, podLights++ < 26);

@@ -44,7 +44,7 @@ public static partial class EchoesMapGenerator
     // Cage d'escalier
     const float ShaftW = 5f, Landing = 1.6f, MaxRise = 0.2f;
 
-    enum Kind { Dorm, Abandoned, Maze, Basement, Technical, Tunnels, Archives, Inverted, Abyss, Caves, Bunker, Organic }
+    enum Kind { Dorm, Abandoned, Maze, Basement, Technical, Tunnels, Archives, Inverted, Abyss, Caves, Bunker, Organic, Replica }
 
     // Labyrinthe de l'étage 0 : nœuds de 4 m, x ∈ [-40, 40], z ∈ [-30, 26]
     const float MazeP = 4f, MazeX0 = -40f, MazeZ0 = -30f;
@@ -158,6 +158,10 @@ public static partial class EchoesMapGenerator
             new LevelDef { number = -9, name = "-9 L'experience", kind = Kind.Organic, y = -100f, h = 3.6f,
                 wall = C(0.4f, 0.15f, 0.13f), floor = C(0.3f, 0.1f, 0.1f),
                 ambient = C(0.012f, 0.003f, 0.003f), fog = 0.045f, lightColor = C(1f, 0.3f, 0.15f), lightIntensity = 0.8f, danger = 5 },
+            // -10 : la réplique — caverne sous le -9 (descente en colimaçon derrière le cœur), avec une copie de la résidence
+            new LevelDef { number = -10, name = "-10 La replique", kind = Kind.Replica, y = -170f, h = 38f,
+                wall = C(0.3f, 0.26f, 0.22f), floor = C(0.16f, 0.15f, 0.11f),
+                ambient = C(0.012f, 0.008f, 0.008f), fog = 0.022f, lightColor = C(1f, 0.7f, 0.45f), lightIntensity = 0.9f, danger = 5 },
         };
     }
 
@@ -252,6 +256,7 @@ public static partial class EchoesMapGenerator
             _shaftRects = new List<Rect>();
             foreach (var s in shafts) BuildShaft(shaftRoot, s);
             BuildExterior(root);
+            BuildReplicaResidence(root); // -10 : copie des étages 1-3 et de la façade dans la caverne
 
             BuildElevator(root);
             BuildVentMaze(root); // labyrinthe rampant -2 -> -3 (remplace l'ancien tunnel)
@@ -312,6 +317,10 @@ public static partial class EchoesMapGenerator
                 break;
             case Kind.Organic: // -9 : réseau organique (l'expérience)
                 BuildOrganicLevel(L);
+                zMin = L.zMin; zMax = L.zMax;
+                break;
+            case Kind.Replica: // -10 : caverne de la réplique (la copie elle-même est faite après l'extérieur)
+                BuildReplicaCavern(L);
                 zMin = L.zMin; zMax = L.zMax;
                 break;
             case Kind.Bunker: // -8 : gouffre + bunker-laboratoire
