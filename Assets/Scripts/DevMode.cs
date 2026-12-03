@@ -8,6 +8,7 @@ using UnityEngine.AI;
 /// Disponible seulement dans l'éditeur Unity et dans les builds "Development" (jamais dans le jeu final).
 ///   F1 : activer / désactiver le mode dev (mémorisé)
 ///   F2 : monter d'un niveau   ·   F3 : descendre d'un niveau (téléportation)
+///   F4 : météo suivante (clair, couvert, pluie, orage, brouillard)
 /// Mode dev actif : grilles cadenassées et portes fermées à clé s'ouvrent sans clé ni mission.
 /// </summary>
 public class DevMode : MonoBehaviour
@@ -40,13 +41,18 @@ public class DevMode : MonoBehaviour
         if (!Enabled) return;
         if (Input.GetKeyDown(KeyCode.F2)) GoToLevel(+1);
         if (Input.GetKeyDown(KeyCode.F3)) GoToLevel(-1);
+        if (Input.GetKeyDown(KeyCode.F4) && WeatherSystem.Instance != null)
+        {
+            WeatherSystem.Instance.Cycle();
+            HudMessage.Show("[Dev] Météo : " + WeatherSystem.Instance.Current, 2f);
+        }
     }
 
     void OnGUI()
     {
         if (!Enabled) return;
         _style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = new Color(1f, 0.85f, 0.2f, 0.85f) } };
-        GUI.Label(new Rect(10, Screen.height - 26, 600, 22), "MODE DEV — grilles et portes ouvertes · F2 monter · F3 descendre · F1 désactiver", _style);
+        GUI.Label(new Rect(10, Screen.height - 26, 600, 22), "MODE DEV — grilles et portes ouvertes · F2 monter · F3 descendre · F4 météo · F1 désactiver", _style);
     }
 
     /// Téléporte le joueur au niveau au-dessus (+1) ou en dessous (-1) du niveau actuel.

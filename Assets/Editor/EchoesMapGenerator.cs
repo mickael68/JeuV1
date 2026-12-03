@@ -265,6 +265,7 @@ public static partial class EchoesMapGenerator
             SetupSky();
             EnableWaterRendering(); // profondeur + image de la scène pour l'eau
             AssignPlayerAndAmbienceSounds();
+            SetupWeather();
             EnsurePlayerInventory();
 
             EditorUtility.DisplayProgressBar("The Echoes Below", "Calcul du NavMesh…", 0.95f);
