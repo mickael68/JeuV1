@@ -313,6 +313,7 @@ public static partial class EchoesMapGenerator
         CaveView(D, "Vue_Replique_Arrivee", new Vector3(C.x + 37f, ReplicaGround + 0.2f, C.z + 1f), new Vector3(off.x, ReplicaGround + 5f, off.z + 4f));
         CaveView(D, "Vue_Replique_Facade", new Vector3(doorX + 9f, ReplicaGround + 0.2f, doorZ - 7f), new Vector3(doorX - 4f, ReplicaGround + 4f, doorZ + 2f));
         if (pj != null) CaveView(D, "Vue_Replique_Chambre", roomCopy + new Vector3(0f, 0f, 0f), roomCopy + Vector3.forward * 2f);
+        if (pj != null) BuildRoomBelowRoom(D, rep, roomCopy, flesh); // easter egg : la trappe de la chambre
         Debug.Log($"[EchoesMap] -10 : réplique de la résidence ({clones.Count} morceaux copiés, {swapped} surfaces en chair, {tilted} meubles déformés, {grown} excroissances, {trees} arbres de chair).");
     }
 
