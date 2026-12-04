@@ -89,7 +89,14 @@ public static partial class EchoesMapGenerator
         ["Escalier_Mur"] = new Surface("concrete_wall_008", 3f, G(0.8f)),
         ["Escalier_Marche"] = new Surface("concrete_floor_worn_001", 1.5f, G(0.8f)),
         ["Ascenseur_Mur"] = new Surface("metal_plate", 2f, G(0.9f), 0.6f),
-        // (cabine et portes : inox brossé uni, sans la tôle striée)
+        // Cabine : frêne clair au-dessus, noyer en soubassement, portes en métal strié clair, sol en mosaïque de marbre, plafond peint, lambris de bois, tapis caoutchouc, tableau en liège
+        ["Ascenseur_Cabine"] = new Surface("ash_veneer", 1.5f, T(1f, 0.96f, 0.9f)),
+        ["Ascenseur_Porte"] = new Surface("painted_metal_shutter", 1.2f, G(0.95f), 0.6f),
+        ["Ascenseur_Sol"] = new Surface("marble_mosaic_tiles", 1f, G(0.85f)),
+        ["Ascenseur_Bois"] = new Surface("european_walnut_veneer_04", 1.5f, T(0.75f, 0.62f, 0.52f)),
+        ["Ascenseur_Plafond"] = new Surface("ceiling_interior", 1.5f, T(0.95f, 0.93f, 0.88f)),
+        ["Ascenseur_Tapis"] = new Surface("rubber_tiles", 0.7f, G(0.8f)),
+        ["Liege"] = new Surface("terrazzo_tiles", 0.8f, G(1f)),
         ["Grille_Metal"] = new Surface("rusty_metal_02", 1f, G(0.6f), 0.5f),
         ["Tunnel_Aeration"] = new Surface("rusty_metal_02", 1.5f, G(0.8f), 0.5f),
 

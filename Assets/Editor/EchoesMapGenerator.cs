@@ -1513,7 +1513,7 @@ public static partial class EchoesMapGenerator
         Cube(cab, "Paroi_Fond", c + new Vector3(0, 1.25f, -1.76f), new Vector3(3.6f, 2.5f, 0.08f), Quaternion.identity, mCab, true, _layerWalls);
         Cube(cab, "Paroi_Ouest", c + new Vector3(-1.76f, 1.25f, 0), new Vector3(0.08f, 2.5f, 3.6f), Quaternion.identity, mCab, true, _layerWalls);
         Cube(cab, "Paroi_Est", c + new Vector3(1.76f, 1.25f, 0), new Vector3(0.08f, 2.5f, 3.6f), Quaternion.identity, mCab, true, _layerWalls);
-        Cube(cab, "Plafond_Cabine", c + new Vector3(0, 2.54f, 0), new Vector3(3.6f, 0.08f, 3.6f), Quaternion.identity, mCab, true, _layerWalls);
+        Cube(cab, "Plafond_Cabine", c + new Vector3(0, 2.54f, 0), new Vector3(3.6f, 0.08f, 3.6f), Quaternion.identity, Mat("Ascenseur_Plafond", new Color(0.9f, 0.88f, 0.84f), 0.2f), true, _layerWalls);
         Cube(cab, "Facade_Gauche", c + new Vector3(-1.25f, 1.25f, 1.76f), new Vector3(1.1f, 2.5f, 0.08f), Quaternion.identity, mCab, true, _layerWalls);
         Cube(cab, "Facade_Droite", c + new Vector3(1.25f, 1.25f, 1.76f), new Vector3(1.1f, 2.5f, 0.08f), Quaternion.identity, mCab, true, _layerWalls);
 
@@ -1521,7 +1521,7 @@ public static partial class EchoesMapGenerator
         Cube(cab, "Linteau_Cabine", c + new Vector3(0f, 2.37f, 1.76f), new Vector3(1.4f, 0.26f, 0.08f), Quaternion.identity, mCab, true, _layerWalls);
         ElevatorScreen(cab, elevator, c + new Vector3(0f, 2.37f, 1.71f), Vector3.back, 0.42f);
         // Panneau de commande inox sur la paroi est, près de la porte
-        CabButtonPanel(cab, elevator, floors, c + new Vector3(1.715f, 1.25f, 1.05f));
+        CabButtonPanel(cab, elevator, floors, c + new Vector3(1.715f, 1.5f, 1.05f)); // au-dessus du lambris
         // Finitions : main courante, miroir, plafonnier
         var steel = ElevatorSteel();
         Cube(cab, "Main_Courante", c + new Vector3(0f, 0.95f, -1.66f), new Vector3(3.2f, 0.04f, 0.04f), Quaternion.identity, steel, false, -1);
@@ -1529,8 +1529,25 @@ public static partial class EchoesMapGenerator
             Cube(cab, "Main_Courante_Support", c + new Vector3(x, 0.95f, -1.7f), new Vector3(0.03f, 0.03f, 0.08f), Quaternion.identity, steel, false, -1);
         var mirror = Mat("Miroir", new Color(0.7f, 0.75f, 0.78f), 1f);
         Cube(cab, "Miroir_Cabine", c + new Vector3(0f, 1.75f, -1.715f), new Vector3(2.2f, 1.0f, 0.01f), Quaternion.identity, mirror, false, -1);
-        var ceilGlow = GlowMat("Plafonnier_Cabine", new Color(1f, 0.92f, 0.8f), 1.2f);
-        Cube(cab, "Plafonnier_Cabine", c + new Vector3(0f, 2.49f, 0f), new Vector3(1.6f, 0.02f, 1.6f), Quaternion.identity, ceilGlow, false, -1);
+        // Plafonnier : diffuseur opalin encadré d'inox, et quatre spots ronds encastrés dans les coins
+        var ceilGlow = GlowMat("Plafonnier_Cabine", new Color(1f, 0.93f, 0.82f), 0.75f);
+        const float ceilY = 2.5f, half = 0.55f, lip = 0.045f;
+        Cube(cab, "Plafonnier_Cabine", c + new Vector3(0f, ceilY - 0.006f, 0f), new Vector3(half * 2f, 0.012f, half * 2f), Quaternion.identity, ceilGlow, false, -1);
+        foreach (var sgn in new[] { -1f, 1f })
+        {
+            Cube(cab, "Plafonnier_Cadre", c + new Vector3(sgn * (half + lip * 0.5f), ceilY - 0.02f, 0f), new Vector3(lip, 0.04f, half * 2f + lip * 2f), Quaternion.identity, steel, false, -1);
+            Cube(cab, "Plafonnier_Cadre", c + new Vector3(0f, ceilY - 0.02f, sgn * (half + lip * 0.5f)), new Vector3(half * 2f, 0.04f, lip), Quaternion.identity, steel, false, -1);
+        }
+        var spotGlow = GlowMat("Spot_Cabine", new Color(1f, 0.9f, 0.75f), 1.6f);
+        foreach (var dx in new[] { -1.15f, 1.15f })
+            foreach (var dz in new[] { -1.15f, 1.15f })
+            {
+                var sp = c + new Vector3(dx, ceilY, dz);
+                Cylinder(cab, "Spot_Bague", sp - Vector3.up * 0.006f, 0.075f, 0.012f, Quaternion.identity, steel, false);
+                Cylinder(cab, "Spot_Verre", sp - Vector3.up * 0.01f, 0.05f, 0.012f, Quaternion.identity, spotGlow, false);
+            }
+
+        DecorateCab(cab, c);
 
         var lightGo = new GameObject("Lumiere_Cabine");
         lightGo.transform.SetParent(cab, false);
@@ -1620,7 +1637,8 @@ public static partial class EchoesMapGenerator
         {
             var bp = center + Vector3.up * (0.2f - i * 0.13f) + outward * 0.01f - leftOfViewer * 0.04f;
             RoundButton(cab, elevator, floors[i], false, bp, outward, 0.032f);
-            LedText(cab, "Etiquette_" + floors[i], bp + leftOfViewer * 0.085f, outward, 0.012f, engrave, floors[i].ToString());
+            LedText(cab, "Etiquette_" + floors[i], bp + leftOfViewer * 0.085f, outward, 0.012f, floors[i] == 0 ? new Color(0.75f, 0.06f, 0.04f) : engrave, floors[i].ToString());
+            if (floors[i] == 0) RestrictedButtonDecor(cab, bp, outward, leftOfViewer);
         }
         // Ouverture / fermeture (décoratifs) et alarme
         var deco = Mat("Ascenseur_Bouton_Eteint", new Color(0.85f, 0.85f, 0.82f), 0.6f);
