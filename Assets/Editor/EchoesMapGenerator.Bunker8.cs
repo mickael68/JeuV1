@@ -15,6 +15,7 @@ public static partial class EchoesMapGenerator
     const float LabY = -100f, LabH = 3.6f;      // même profondeur que le bunker, à l'est
     const float LabX0 = 50f, SasX0 = 38f;         // le tunnel-sas relie le bunker (x = 38) au labo (x = 50)
     const float PlanX0 = -52f, PlanZ1 = -35.5f, PlanCell = 3f;
+    const float VaultCY = 1.65f, VaultR = 1.45f;  // porte ronde : centre au-dessus du sol, rayon de l'anneau (le bas ne touche pas le sol)
     const int VaultRow = 13;                       // ligne du plan du labo où la porte ronde perce le mur est (vers le -9)
     const string DirectionKey = "cle_direction";
 
@@ -773,7 +774,7 @@ public static partial class EchoesMapGenerator
         var openings = new Dictionary<PEdge, Hole>
         {
             [new PEdge { horiz = false, a = 0, b = 7 }] = new Hole(p.Z(7) - p.cell * 0.5f, 1.2f, p.y, p.y + DoorH - 0.1f),    // sas (ouest)
-            [new PEdge { horiz = false, a = p.NX, b = VaultRow }] = new Hole(p.Z(VaultRow) - p.cell * 0.5f, 2.4f, p.y, p.y + 2.6f), // porte ronde (est) → -9
+            [new PEdge { horiz = false, a = p.NX, b = VaultRow }] = new Hole(p.Z(VaultRow) - p.cell * 0.5f, 2.4f, p.y + VaultCY - 1.35f, p.y + VaultCY + 1.35f), // porte ronde (est) → -9, surélevée
         };
         var rooms = BuildPlan(L, root, p, lw, lf, lc, new List<(char, char)> { ('R', 'V'), ('V', '.') }, openings, mDoor, LabNames);
         float y0 = p.y;
@@ -1060,7 +1061,7 @@ public static partial class EchoesMapGenerator
                 PlaqueBig(new LevelDef { number = L.number, y = y, h = LabH, props = L.props, root = L.root }, "PROJET ÉCHO — SALLE DE CONTRÔLE", new Vector3(r.r.center.x - 2f, y + 2.8f, r.r.yMin + 0.12f), Vector3.forward, 0.016f, 3.2f, 0.32f);
                 // Porte ronde dans le mur est (l'ouverture du plan est sur la ligne VaultRow) + console de déverrouillage
                 float zd = PlanZ1 - VaultRow * PlanCell - PlanCell * 0.5f;
-                var vault = VaultRoundDoor(L, new Vector3(r.r.xMax - Wall * 0.5f - 0.22f, y + 1.3f, zd), Vector3.left);
+                var vault = VaultRoundDoor(L, new Vector3(r.r.xMax - Wall * 0.5f - 0.22f, y + VaultCY, zd), Vector3.left);
                 var consoleAt = new Vector3(r.r.xMax - 1.2f, y, zd + 2.6f);
                 var console = Cube(L.props, "Console_Deverrouillage (E)", consoleAt + Vector3.up * 0.55f, new Vector3(0.8f, 1.1f, 0.6f), Quaternion.identity, Mat("Armoire_Electrique", new Color(0.3f, 0.36f, 0.3f), 0.35f), true, _layerFurniture);
                 Cube(L.props, "Console_Pupitre", consoleAt + new Vector3(-0.1f, 1.15f, 0f), new Vector3(0.7f, 0.06f, 0.5f), Quaternion.Euler(0f, 0f, 20f), Mat("TV_Cadre", new Color(0.03f, 0.03f, 0.035f), 0.75f), false, -1);
@@ -1069,7 +1070,7 @@ public static partial class EchoesMapGenerator
                 var vc = console.AddComponent<VaultConsole>();
                 vc.door = vault; vc.requiredKeyId = DirectionKey;
                 vc.led = led.GetComponent<Renderer>(); vc.ledOn = GlowMat("Voyant_Vert", new Color(0.1f, 1f, 0.2f), 2f);
-                Plaque(L, "DÉVERROUILLAGE D'URGENCE — DIRECTION", consoleAt + new Vector3(-0.45f, 1.6f, 0f), Vector3.left);
+                PlaqueBig(L, "DÉVERROUILLAGE D'URGENCE" + "\n" + "DIRECTION", consoleAt + new Vector3(-0.45f, 1.6f, 0f), Vector3.left, 0.0095f, 1.55f, 0.34f); // étroite : ne déborde plus sur la porte
                 CaveView(L, "Vue_Bunker_Controle", new Vector3(r.r.xMin + 2f, y, r.r.yMin + 2f), new Vector3(r.r.xMax, y + 1.5f, zd));
                 break;
             }
@@ -1154,43 +1155,89 @@ public static partial class EchoesMapGenerator
     /// Porte ronde blindée (l'accès au -9) : un battant (VaultDoor) qui recule puis roule sur le côté une fois déverrouillé.
     static VaultDoor VaultRoundDoor(LevelDef L, Vector3 dc, Vector3 inward)
     {
-        var steel = Mat("Porte_Blindee", new Color(0.32f, 0.34f, 0.33f), 0.55f);
+        // Matériaux (textures Poly Haven) : battant vert militaire rouillé, acier sombre, bandes jaunes rouillées, volant rouge
+        var plate = Mat("Porte_Ronde_Acier", new Color(0.32f, 0.38f, 0.3f), 0.45f);
+        var iron = Mat("Porte_Ronde_Fer", new Color(0.2f, 0.2f, 0.2f), 0.5f);
+        var yellow = Mat("Porte_Ronde_Jaune", new Color(0.85f, 0.68f, 0.08f), 0.3f);
+        var wheelMat = Mat("Porte_Ronde_Volant", new Color(0.55f, 0.1f, 0.06f), 0.4f);
+        var weld = Mat("Soudure", new Color(0.18f, 0.16f, 0.14f), 0.3f);
+        var glass = Mat("Ecran_Noir", new Color(0.02f, 0.02f, 0.02f), 0.9f);
         var axis = Quaternion.FromToRotation(Vector3.up, inward);          // axe du disque vers la pièce
         var side = Vector3.Cross(Vector3.up, inward);
-        // Cadre (fixe) : anneau jaune et noir, et coins de l'ouverture rectangulaire bouchés (le passage reste rond)
-        var stripe = Mat("Bande_Danger", new Color(0.85f, 0.68f, 0.08f), 0.3f);
+        Vector3 Radial(float a) => Vector3.up * Mathf.Sin(a) + side * Mathf.Cos(a);
+        Quaternion OnFace(float a) => Quaternion.LookRotation(inward, Radial(a)); // x tangentiel, y radial, z vers la pièce
+        // Anneau de segments (tore approché) dans le plan de la porte
+        void Ring(Transform p, string name, Vector3 c, float r, int n, float width, float depth, Material m, Material alt = null)
+        {
+            float chord = 2f * r * Mathf.Tan(Mathf.PI / n) + 0.01f;
+            for (int k = 0; k < n; k++)
+            {
+                float a = (k + 0.5f) * Mathf.PI * 2f / n;
+                Cube(p, name, c + Radial(a) * r, new Vector3(chord, width, depth), OnFace(a), alt != null && k % 2 == 1 ? alt : m, false, -1);
+            }
+        }
+
+        // ── Cadre (fixe) : anneau à bandes jaune et noir boulonné, coins de l'ouverture bouchés
+        Ring(L.props, "Cadre_Porte_Ronde", dc + inward * 0.04f, VaultR, 20, 0.2f, 0.12f, yellow, iron);
         for (int k = 0; k < 20; k++)
         {
             float a = k * Mathf.PI * 2f / 20f;
-            var at = dc + inward * 0.04f + Vector3.up * (Mathf.Sin(a) * 1.55f) + side * (Mathf.Cos(a) * 1.55f);
-            Cube(L.props, "Cadre_Porte_Ronde", at, new Vector3(0.5f, 0.2f, 0.12f), Quaternion.AngleAxis(a * Mathf.Rad2Deg + 90f, inward) * Quaternion.LookRotation(inward), k % 2 == 0 ? stripe : steel, false, -1);
+            Cylinder(L.props, "Boulon_Cadre", dc + inward * 0.11f + Radial(a) * VaultR, 0.03f, 0.04f, axis, iron, false);
         }
         var wallMat = Mat("Labo_Mur", new Color(0.8f, 0.86f, 0.84f));
         foreach (var sy in new[] { -1f, 1f })
             foreach (var sx in new[] { -1f, 1f })
-                Cube(L.props, "Coin_Ouverture", dc - inward * 0.12f + Vector3.up * (sy * 1.3f) + side * (sx * 1.2f), new Vector3(0.8f, 0.8f, 0.3f), Quaternion.AngleAxis(45f, inward) * Quaternion.LookRotation(inward), wallMat, true, _layerWalls);
-        // Battant mobile : parent non mis à l'échelle (up = vers la pièce), pièces en enfants
+                Cube(L.props, "Coin_Ouverture", dc - inward * 0.12f + Vector3.up * (sy * 1.35f) + side * (sx * 1.2f), new Vector3(0.8f, 0.8f, 0.3f), Quaternion.AngleAxis(45f, inward) * Quaternion.LookRotation(inward), wallMat, true, _layerWalls);
+
+        // ── Battant mobile : parent non mis à l'échelle (up = vers la pièce), pièces en enfants
         var leaf = new GameObject("Porte_Ronde (vers -9)").transform;
         leaf.SetParent(L.props, false);
         leaf.SetPositionAndRotation(dc + inward * 0.12f, axis);
-        Cylinder(leaf, "Porte_Ronde_Disque", leaf.position, 1.45f, 0.32f, axis, steel, true);
-        foreach (var a in new[] { 0f, 60f, 120f })
-            Cube(leaf, "Verrou", dc + inward * 0.3f, new Vector3(0.14f, 2.4f, 0.12f), Quaternion.AngleAxis(a, inward) * Quaternion.LookRotation(inward), steel, false, -1);
-        Cylinder(leaf, "Volant_Central", dc + inward * 0.38f, 0.35f, 0.06f, axis, Mat("Volant_Rouge", new Color(0.5f, 0.08f, 0.05f), 0.4f), false);
-        for (int k = 0; k < 8; k++)
+        float R = VaultR - 0.1f;
+        Cylinder(leaf, "Porte_Ronde_Disque", leaf.position, R, 0.32f, axis, plate, true);
+        var face = dc + inward * 0.28f; // face avant du battant
+        Ring(leaf, "Porte_Ronde_Bord", face, R - 0.05f, 32, 0.1f, 0.05f, iron);       // bord renforcé
+        Ring(leaf, "Porte_Ronde_Anneau", face, 0.98f, 28, 0.09f, 0.05f, iron);        // anneau de renfort
+        foreach (var (r, n) in new[] { (R - 0.17f, 28), (0.86f, 20) })               // rivets
+            for (int k = 0; k < n; k++)
+                Sphere(leaf, "Rivet", face + Radial((k + 0.5f) * Mathf.PI * 2f / n) * r + inward * 0.01f, Vector3.one * 0.045f, iron);
+        // Six pênes radiaux (le mécanisme que le volant actionne), avec leur glissière
+        for (int k = 0; k < 6; k++)
         {
-            float a = k * Mathf.PI / 4f;
-            Cube(leaf, "Soudure", dc + inward * 0.29f + Vector3.up * (Mathf.Sin(a) * 1.3f) + side * (Mathf.Cos(a) * 1.3f), new Vector3(0.22f, 0.22f, 0.06f), Quaternion.AngleAxis(a * Mathf.Rad2Deg, inward) * Quaternion.LookRotation(inward), Mat("Soudure", new Color(0.18f, 0.16f, 0.14f), 0.3f), false, -1);
+            float a = k * Mathf.PI / 3f; // aucun vers le haut : le hublot y est
+            Cube(leaf, "Penne_Glissiere", face + Radial(a) * 0.7f + inward * 0.02f, new Vector3(0.17f, 0.5f, 0.05f), OnFace(a), iron, false, -1);
+            Cube(leaf, "Penne", face + Radial(a) * 0.72f + inward * 0.05f, new Vector3(0.08f, 0.44f, 0.05f), OnFace(a), plate, false, -1);
         }
+        // Volant central : moyeu, quatre rayons, jante
+        var wc = face + inward * 0.2f;
+        Cylinder(leaf, "Volant_Axe", face + inward * 0.1f, 0.06f, 0.2f, axis, iron, false);
+        Cylinder(leaf, "Volant_Moyeu", wc, 0.1f, 0.08f, axis, wheelMat, false);
+        for (int k = 0; k < 4; k++)
+        {
+            float a = k * Mathf.PI / 2f + Mathf.PI / 4f;
+            Cube(leaf, "Volant_Rayon", wc + Radial(a) * 0.22f, new Vector3(0.035f, 0.34f, 0.035f), OnFace(a), wheelMat, false, -1);
+        }
+        Ring(leaf, "Volant_Jante", wc, 0.4f, 24, 0.05f, 0.05f, wheelMat);
+        // Hublot : verre sombre, couronne et boulons, au-dessus du volant
+        var hp = face + Vector3.up * 0.62f;
+        Cylinder(leaf, "Hublot_Verre", hp + inward * 0.01f, 0.13f, 0.02f, axis, glass, false);
+        Ring(leaf, "Hublot_Couronne", hp, 0.16f, 16, 0.05f, 0.05f, iron);
+        // Soudures tout autour, à cheval sur le battant et le cadre : « soudée sur tout son pourtour »
+        for (int k = 0; k < 12; k++)
+        {
+            float a = (k + 0.25f) * Mathf.PI * 2f / 12f;
+            Cube(leaf, "Soudure", face - inward * 0.05f + Radial(a) * (R + 0.02f), new Vector3(0.16f, 0.12f, 0.08f), OnFace(a), weld, false, -1);
+        }
+
         var vd = leaf.gameObject.AddComponent<VaultDoor>();
         vd.sealedMessage = "Une porte ronde, blindée, soudée sur tout son pourtour. Gravé dans l'acier : « -9 — EXPÉRIENCE ÉCHO — NE JAMAIS OUVRIR ».\nDe l'autre côté, quelque chose frappe. Trois coups. Puis plus rien.";
         vd.slide = side * 3.05f;
         NonStatic(leaf.gameObject);
         // Mur derrière : rien (l'ouverture du plan mène au -9). Panneaux, lumière rouge, repère
-        Plaque(L, "ACCÈS -9 — SCELLÉ PAR ORDRE", dc + inward * 0.25f + Vector3.up * 1.9f, inward);
+        PlaqueBig(L, "ACCÈS -9 — SCELLÉ PAR ORDRE", dc + inward * 0.03f + Vector3.up * (VaultR + 0.34f), inward, 0.011f, 2.1f, 0.2f); // contre le mur, entre l'anneau et le plafond
         var red = PointLight(L, dc + inward * 1.2f + Vector3.up * 1.6f, 5f, L.props);
         red.color = new Color(1f, 0.15f, 0.08f); red.intensity = 0.6f;
-        Marker(L, "Porte_Ronde (vers -9)", dc + inward * 1.5f + Vector3.down * 1.45f, Color.red);
+        Marker(L, "Porte_Ronde (vers -9)", dc + inward * 1.5f + Vector3.down * VaultCY, Color.red);
         return vd;
     }
 }

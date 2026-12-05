@@ -31,7 +31,7 @@ public static partial class EchoesMapGenerator
         float y0 = L.y; // sol du labo (porte ronde) = -100
         var mat = OrganicMaterial();
         UseCaveGrid(OrgX0, OrgY0, OrgZ0, OrgNX, OrgNY, OrgNZ, MatFolder + "/CaveMeshes9.asset",
-            (x, y, z, p) => (x == 0 && Mathf.Abs(p.z - VaultDoorZ) < 1.5f && p.y > -100.4f && p.y < -97.3f) || (y == 0 && HelixRing(p)), mat, 4);
+            (x, y, z, p) => (x == 0 && Mathf.Abs(p.z - VaultDoorZ) < 1.5f && p.y > -100f + VaultCY - 1.5f && p.y < -100f + VaultCY + 1.5f) || (y == 0 && HelixRing(p)), mat, 4);
         _helixShapes = null; _helixPts = null;
         L.xMid = OrgX0 + (OrgNX - 1) * CaveStep * 0.5f; L.halfX = (OrgNX - 1) * CaveStep * 0.5f;
         L.zMin = OrgZ0; L.zMax = OrgZ0 + (OrgNZ - 1) * CaveStep;
@@ -124,7 +124,7 @@ public static partial class EchoesMapGenerator
         var helix = HelixPath(nodes[heart], nodes[0].c);
 
         // 3) Formes du vide (peu de bruit : surfaces lisses)
-        AddTube(new List<Vector3> { new Vector3(139.6f, -99.0f, VaultDoorZ), new Vector3(146f, -99.1f, VaultDoorZ), new Vector3(153f, -100.2f, -75f), nodes[0].c + new Vector3(-4f, 0f, -1f) }, 1.55f, 0.15f);
+        AddTube(new List<Vector3> { new Vector3(139.6f, -100f + VaultCY, VaultDoorZ), new Vector3(146f, -100f + VaultCY - 0.1f, VaultDoorZ), new Vector3(153f, -100.2f, -75f), nodes[0].c + new Vector3(-4f, 0f, -1f) }, 1.65f, 0.15f);
         foreach (var n in nodes)
             _caveShapes.Add(new CaveShape { A = n.c, B = n.c, radii = n.radii, down = 1.6f, up = 1f, noise = 0.45f });
         foreach (var e in edges)
@@ -155,6 +155,20 @@ public static partial class EchoesMapGenerator
         Physics.SyncTransforms();
         // Seuil : plaque de sol entre le labo et l'entrée du tunnel
         Box(root, "Seuil_Porte_Ronde", new Vector3(139.9f, y0 - 0.3f, VaultDoorZ - 1.3f), new Vector3(141.2f, y0 + 0.01f, VaultDoorZ + 1.3f), Mat("Labo_Sol", new Color(0.8f, 0.84f, 0.84f)), _layerGround);
+        // Manchon octogonal entre la porte ronde et la bouche du tunnel : la surface s'arrête une demi-maille
+        // après le bord de la grille (x = 140,2) et le lissage la rétrécit, d'où un interstice qui laissait voir le ciel.
+        {
+            const float rIn = VaultR - 0.1f, rOut = VaultR + 0.5f, x0 = 140.1f, x1 = 141.5f; // rIn = passage de la porte ronde ; x0 = dos du mur du labo
+            var c = new Vector3((x0 + x1) * 0.5f, y0 + VaultCY, VaultDoorZ);    // axe de la porte ronde
+            float rMid = (rIn + rOut) * 0.5f, chord = 2f * rOut * Mathf.Tan(Mathf.PI / 8f) + 0.02f;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = (k * 45f + 22.5f) * Mathf.Deg2Rad;
+                var radial = new Vector3(0f, Mathf.Sin(a), Mathf.Cos(a));
+                Cube(root, "Manchon_Porte_Ronde", c + radial * rMid, new Vector3(x1 - x0, rOut - rIn, chord),
+                     Quaternion.LookRotation(Vector3.Cross(Vector3.right, radial), radial), mat, false, -1);
+            }
+        }
 
         // 5) Décor
         var deco = Child(root, "Decor");
