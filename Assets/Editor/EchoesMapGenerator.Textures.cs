@@ -97,6 +97,9 @@ public static partial class EchoesMapGenerator
         ["Ascenseur_Plafond"] = new Surface("ceiling_interior", 1.5f, T(0.95f, 0.93f, 0.88f)),
         ["Ascenseur_Tapis"] = new Surface("rubber_tiles", 0.7f, G(0.8f)),
         ["Liege"] = new Surface("terrazzo_tiles", 0.8f, G(1f)),
+        // Chambre du joueur : tapis à carreaux, rideaux en satin
+        ["Tapis_Chambre"] = new Surface("fabric_pattern_07", 0.9f, G(0.95f)),
+        ["Rideau"] = new Surface("crepe_satin", 1.2f, T(1f, 0.95f, 0.88f)),
         ["Grille_Metal"] = new Surface("rusty_metal_02", 1f, G(0.6f), 0.5f),
         ["Tunnel_Aeration"] = new Surface("rusty_metal_02", 1.5f, G(0.8f), 0.5f),
 

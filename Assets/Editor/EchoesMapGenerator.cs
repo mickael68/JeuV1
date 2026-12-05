@@ -489,13 +489,15 @@ public static partial class EchoesMapGenerator
             case Kind.Inverted:
             {
                 bool mirror = L.kind == Kind.Inverted;
-                int playerRoom = 4, invertedRoom = count - 1 - 4;
+                // Chambre du joueur : 3e étage, dernière chambre côté sud (fenêtre face au lac)
+                int playerRoom = count - 1, invertedRoom = count - 1 - playerRoom;
+                bool isPlayer = !north && L.number == 3 && idx == playerRoom;
                 if (L.kind == Kind.Abandoned) FurnishBedroom(L, r, north, mirror, true, mirror);
-                else FurnishStudio(L, r, north, mirror, mirror, north && L.number == 1 && idx == playerRoom);
+                else FurnishStudio(L, r, north, mirror, mirror, isPlayer);
 
-                if (north && L.number == 1 && idx == playerRoom)
+                if (isPlayer)
                     Marker(L, "Chambre_Joueur", new Vector3(r.center.x, y, r.center.y), Color.cyan);
-                if (north && L.kind == Kind.Inverted && idx == invertedRoom)
+                if (!north && L.kind == Kind.Inverted && idx == invertedRoom)
                     Marker(L, "Chambre_Joueur_Inversee", new Vector3(r.center.x, y, r.center.y), Color.red);
                 break;
             }
@@ -1822,14 +1824,20 @@ public static partial class EchoesMapGenerator
             ecc.radius = 0.3f;                              // passe les portes étroites (salles de bains)
             EditorUtility.SetDirty(ecc);
         }
+        // Départ : dans la chambre du joueur, entre le tapis et la porte, face à la fenêtre (vue sur le lac)
+        var spawn = GameObject.Find("Chambre_Joueur");
+        Vector3 pos = spawn != null ? spawn.transform.position + new Vector3(0f, 0.05f, 0.4f) : new Vector3(-2f, 3.6f, 1.5f);
+        var spawnRot = Quaternion.Euler(0, 180f, 0);
+        if (existing != null && spawn != null)
+        {
+            existing.transform.SetPositionAndRotation(pos, spawnRot);
+            EditorUtility.SetDirty(existing.transform);
+        }
         if (existing == null)
         {
-            var spawn = GameObject.Find("Chambre_Joueur");
-            Vector3 pos = spawn != null ? spawn.transform.position + new Vector3(0.3f, 0.05f, -1f) : new Vector3(-2f, 3.6f, 1.5f);
-
             var player = new GameObject("Joueur") { tag = "Player" };
             player.transform.position = pos;
-            player.transform.rotation = Quaternion.Euler(0, 180f, 0); // regarde vers la porte
+            player.transform.rotation = spawnRot;
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.68f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.84f, 0);
             cc.stepOffset = 0.45f; cc.slopeLimit = 55f;

@@ -147,7 +147,9 @@ public static partial class EchoesMapGenerator
         // Lit double, tête contre le mur du fond, le long du mur de gauche (on s'assoit au bord, face à la pièce)
         var bed = Piece(L, MegaBeds, KFurniture + "bedSingle", P(0.85f, 1.05f), face, new Vector3(1.6f, 1.1f, 2.15f), mp);
         AddSeat(bed, 0.5f, faceRight, new Vector3(sx * 0.45f, 0f, 0f), "S'asseoir sur le lit");
-        Piece(L, MegaNightstands, KFurniture + "sideTable", P(1.95f, 0.25f), face, new Vector3(0.5f, 0.6f, 0.45f), mp);
+        var nightstand = playerRoom // chambre du joueur : vrai chevet à taille réelle (Poly Haven)
+            ? SetHeight(CaveProp(L, "ClassicNightstand_01", P(1.95f, 0.32f), face, new Vector3(0.57f, 0.7f, 0.43f), true), 0.68f, P(1.95f, 0.32f))
+            : Piece(L, MegaNightstands, KFurniture + "sideTable", P(1.95f, 0.25f), face, new Vector3(0.5f, 0.6f, 0.45f), mp);
 
         // Bureau contre le mur de droite + chaise de bureau
         var desk = Piece(L, MegaDesks, KFurniture + "desk", P(3.55f, 1.2f), faceLeft, new Vector3(0.7f, 0.78f, 1.4f), mp);
@@ -158,7 +160,7 @@ public static partial class EchoesMapGenerator
         AddSeat(chair, 0.48f, faceRight, Vector3.zero, "S'asseoir");
 
         // Grande armoire contre le mur de droite, côté couloir
-        Piece(L, MegaClosets, KFurniture + "bookcaseClosedDoors", P(3.65f, 2.75f), faceLeft, new Vector3(0.62f, 2.1f, 1.35f), mp);
+        var closet = Piece(L, MegaClosets, KFurniture + "bookcaseClosedDoors", P(3.65f, 2.75f), faceLeft, new Vector3(0.62f, 2.1f, 1.35f), mp);
 
         // Kitchenette contre le mur de gauche, côté couloir : meuble, évier, frigo
         Piece(L, MegaCabinets, null, P(0.32f, 3.25f), faceRight, new Vector3(0.62f, 0.9f, 0.62f), mp);
@@ -174,8 +176,12 @@ public static partial class EchoesMapGenerator
             SmallBathroom(L, bath, new Vector3(sx, 0f, 0f), -0.55f, xa < xb, xa > xb, za < zc, za > zc);
         }
 
+        if (playerRoom) DecoratePlayerRoom(L, r, (u, d, up) => P(u, d, up), sideL, sx, back, s, bed, nightstand, desk, closet);
+
         // Poubelle sous le bureau (pièce dégagée au centre)
-        if (_rng.NextDouble() < 0.6)
+        if (playerRoom) // chambre du joueur : corbeille en osier sous la fenêtre, entre le chevet et le bureau (le pied central du bureau prend la place dessous)
+            SetHeight(CaveProp(L, "wicker_basket_02", P(2.8f, 0.25f), face + 20f, new Vector3(0.38f, 0.34f, 0.38f)), 0.4f, P(2.8f, 0.25f));
+        else if (_rng.NextDouble() < 0.6)
             Model(L, KFurniture + "trashcan", P(3.6f, 0.25f), face, new Vector3(0.35f, 0.5f, 0.35f), mp, false);
     }
 }
