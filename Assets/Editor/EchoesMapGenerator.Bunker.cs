@@ -40,7 +40,21 @@ public static partial class EchoesMapGenerator
         "EXPÉDITION 3 — jour 2\n\nLa paroi est chaude. Quand on pose la main dessus, on sent un pouls. Lent.\nIl accélère quand on parle.\n\nDupont dit que ça écoute. On a arrêté de parler.",
         // 8 : près du cœur (-9)
         "On croyait étudier quelque chose. C'est lui qui nous étudiait.\n\nLa résidence, les étudiants, les caméras… tout remonte jusqu'ici. Il a faim des gens au-dessus.\n\nNe le réveille pas.",
+        // 9 : boyau des drains (-8,5), écrit par le sujet 7
+        "Jour 63. Je crois.\n\nIci je suis le sujet 7. Avant j'avais un prénom : je l'écris chaque soir sur la paroi pour ne pas l'oublier.\nLa cuillère est usée jusqu'au manche. Sous le mur de la chambre, il y avait de l'eau. L'eau va forcément quelque part.\n\nCe qui est au -9 m'appelle la nuit. Je ne descendrai pas. Je remonte.",
+        // 10 : station de pompage (-8,5)
+        "REGISTRE — STATION DE RELEVAGE\n\nLes pompes tournent en continu : à l'arrêt, le secteur est du collecteur est noyé en six heures.\nLe laboratoire vidange ses cuves dans le collecteur sans prévenir. L'eau est tiède et sent le métal.\n\nNote du 14 : grattements derrière le mur est du collecteur. Des rats, sans doute. Gros, les rats.",
+        // 11 : quarantaine du laboratoire, devant la brèche
+        "RAPPORT D'INCIDENT — QUARANTAINE\n\n04 h 20 : chambre 3 vide. Porte verrouillée, scellés intacts.\nLe mur sud est percé de l'intérieur. Outil retrouvé : une cuillère.\nLe sujet 7 a creusé pendant des semaines sans que personne ne l'entende.\n\nConsigne du directeur : condamner l'accès au bunker. Personne ne sort. Personne n'entre.",
     };
+
+    static string NoteTitle(int k) => k == 9 ? "Lambeau de blouse" : k == 10 ? "Registre de maintenance" : k == 11 ? "Rapport d'incident"
+        : (k == 4 || k == 7 || k == 8) ? "Message griffonné" : "Document du bunker";
+    static string NoteDesc(int k) => k == 9 ? "Un morceau de blouse d'hôpital, couvert d'une écriture serrée, au crayon."
+        : k == 10 ? "Une fiche plastifiée, gondolée par l'humidité."
+        : k == 4 ? "Un papier coincé sous une pierre, au bord du puits."
+        : (k == 7 || k == 8) ? "Une page arrachée à un carnet d'expédition, tiède au toucher."
+        : "Une feuille dactylographiée, tamponnée « CONFIDENTIEL ».";
 
     /// Objets du -8 : badge du laboratoire et documents.
     static void EnsureBunkerItems()
@@ -60,9 +74,7 @@ public static partial class EchoesMapGenerator
         for (int k = 0; k < LabNoteTexts.Length; k++)
         {
             string text = LabNoteTexts[k];
-            _items["note_labo_" + k] = SaveItem("note_labo_" + k, (k == 4 || k >= 7) ? "Message griffonné" : "Document du bunker",
-                k == 4 ? "Un papier coincé sous une pierre, au bord du puits." : k >= 7 ? "Une page arrachée à un carnet d'expédition, tiède au toucher." : "Une feuille dactylographiée, tamponnée « CONFIDENTIEL ».",
-                ItemKind.Note, feuille, 0.2f, i => i.noteText = text);
+            _items["note_labo_" + k] = SaveItem("note_labo_" + k, NoteTitle(k), NoteDesc(k), ItemKind.Note, feuille, 0.2f, i => i.noteText = text);
         }
     }
 

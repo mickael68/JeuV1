@@ -100,6 +100,10 @@ public static partial class EchoesMapGenerator
         // Chambre du joueur : tapis à carreaux, rideaux en satin
         ["Tapis_Chambre"] = new Surface("fabric_pattern_07", 0.9f, G(0.95f)),
         ["Rideau"] = new Surface("crepe_satin", 1.2f, T(1f, 0.95f, 0.88f)),
+        // Drains (-8,5) : béton sale et humide
+        ["Drain_Mur"] = new Surface("dirty_concrete", 2.5f, T(0.75f, 0.8f, 0.72f)),
+        ["Drain_Sol"] = new Surface("damaged_concrete_floor", 2.5f, G(0.7f)),
+        ["Drain_Plafond"] = new Surface("concrete_wall_008", 2.5f, G(0.6f)),
         // Porte ronde du -9 : battant vert militaire, acier sombre, bandes jaunes rouillées, volant rouge écaillé
         ["Porte_Ronde_Acier"] = new Surface("green_metal_rust", 1.5f, G(0.85f), 0.45f),
         ["Porte_Ronde_Fer"] = new Surface("metal_plate_02", 0.8f, G(0.8f), 0.7f),
