@@ -270,6 +270,10 @@ public static partial class EchoesMapGenerator
 
             EditorUtility.DisplayProgressBar("The Echoes Below", "Calcul du NavMesh…", 0.95f);
             BakeNavMesh(root);
+
+            // Une scène additive par étage (Assets/Scenes/Zones) : Main ne garde que le joueur, les systèmes et les liaisons
+            EditorUtility.DisplayProgressBar("The Echoes Below", "Découpage en zones…", 0.98f);
+            EchoesSceneSplit.Split(root, scene);
         }
         finally
         {

@@ -113,6 +113,7 @@ public class PlayerController : MonoBehaviour
     public void Teleport(Vector3 position, Quaternion rotation)
     {
         if (IsSeated) StandUp();
+        if (ZoneStreamer.Instance != null) ZoneStreamer.Instance.LoadNowAt(position); // la zone d'arrivée doit être chargée
         _controller.enabled = false;
         transform.SetPositionAndRotation(position, Quaternion.Euler(0f, rotation.eulerAngles.y, 0f));
         _velocity = Vector3.zero;
@@ -248,6 +249,7 @@ public class PlayerController : MonoBehaviour
     private void FixedUpdate()
     {
         if (Cursor.lockState != CursorLockMode.Locked || IsSeated) return;
+        if (ZoneStreamer.Holding) { _velocity = Vector3.zero; return; } // zone en cours de chargement : on attend le sol
         HandleMovement();
     }
 

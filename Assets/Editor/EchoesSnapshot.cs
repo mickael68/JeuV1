@@ -37,6 +37,7 @@ public static class EchoesSnapshot
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         EditorSceneManager.OpenScene("Assets/Scenes/Main.unity", OpenSceneMode.Single);
+        EchoesSceneSplit.OpenAllZones(); // la map est découpée en scènes additives
         Directory.CreateDirectory("Captures");
 
         var camGo = new GameObject("SnapshotCam");
