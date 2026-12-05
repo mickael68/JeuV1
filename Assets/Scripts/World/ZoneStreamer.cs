@@ -29,6 +29,8 @@ public class ZoneStreamer : MonoBehaviour
     public float checkInterval = 0.25f;
     [Tooltip("Décharger les zones lointaines au lieu de les désactiver (libère la mémoire, mais remet la zone à zéro).")]
     public bool unloadFarZones = false;
+    [Tooltip("Journal des chargements dans la console.")]
+    public bool verbose = true;
 
     public static ZoneStreamer Instance { get; private set; }
     /// Vrai tant qu'une zone où se trouve le joueur est en cours de chargement (déplacements suspendus).
@@ -103,6 +105,16 @@ public class ZoneStreamer : MonoBehaviour
     {
         _loading.Remove(s.name);
         _inactive.Remove(s.name);
+        // Sécurité : une zone ne doit jamais être chargée deux fois (murs superposés qui scintillent)
+        for (int i = 0; i < SceneManager.sceneCount; i++)
+        {
+            var other = SceneManager.GetSceneAt(i);
+            if (other == s || other.name != s.name || !other.isLoaded) continue;
+            Debug.LogWarning($"[Zones] {s.name} chargée en double : la copie est déchargée.");
+            SceneManager.UnloadSceneAsync(s);
+            return;
+        }
+        if (verbose) Debug.Log($"[Zones] {s.name} chargée.");
     }
 
     private void UpdateHold(Vector3 p)

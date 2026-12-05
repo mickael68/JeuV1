@@ -72,23 +72,43 @@ public static partial class EchoesMapGenerator
             north[r.x, r.y] = north[r.x + 1, r.y] = true;
         }
 
-        // 4) Murs épais entre cases non reliées (segments fusionnés), porte de l'escalier et sortie du conduit
+        // 4) Murs épais entre cases non reliées (segments fusionnés), porte de l'escalier et sortie du conduit.
+        //    Chaque croisement (carré de TunWall de côté) appartient à un seul mur : celui qui le traverse en ligne droite,
+        //    sinon un mur qui y finit (X d'abord). Aucun morceau ne se superpose : ni scintillement ni marche.
         float ventX = -HalfX + (VentExitI + 0.5f) * Cell;    // la sortie du conduit (x = 9)
+        bool XEdge(int i, int jb) => i >= 0 && i < TunNX && jb >= 0 && jb <= TunNZ && (jb == 0 || jb == TunNZ || !north[i, jb - 1]);
+        bool ZEdge(int ib, int j) => j >= 0 && j < TunNZ && ib >= 0 && ib <= TunNX && (ib == 0 || ib == TunNX || !east[ib - 1, j]);
+        bool XSpecial(int i, int jb) => jb == 0 && ventX > TunX0 + i * TunC && ventX < TunX0 + (i + 1) * TunC; // mur percé, posé à part
+        bool ZSpecial(int ib, int j) => ib == 0 && j == TunDoorJ;
+        // Propriétaire du croisement (ib, jb) : axe (1 = X, 2 = Z, 0 = aucun) et côté (-1 : l'arête avant, +1 : l'arête après, 0 : les deux, mur traversant)
+        (int axis, int side) Owner(int ib, int jb)
+        {
+            bool xl = XEdge(ib - 1, jb), xr = XEdge(ib, jb), zd = ZEdge(ib, jb - 1), zu = ZEdge(ib, jb);
+            if (xl && xr && !XSpecial(ib - 1, jb) && !XSpecial(ib, jb)) return (1, 0);
+            if (zd && zu && !ZSpecial(ib, jb - 1) && !ZSpecial(ib, jb)) return (2, 0);
+            if (xl || xr) return (1, xl ? -1 : 1);
+            if (zd || zu) return (2, zd ? -1 : 1);
+            return (0, 0);
+        }
+        // Un mur qui part du croisement « n » vers l'avant (dir = +1) ou y arrive (dir = -1) le couvre-t-il ?
+        float Ext(int axis, (int axis, int side) o, int dir) => o.axis == axis && (o.side == 0 || o.side == dir) ? TunWall / 2 : -TunWall / 2;
+
         for (int jb = 0; jb <= TunNZ; jb++)                       // murs parallèles à X
         {
             float z = TunZ0 + jb * TunC;
             int s = -1;
             for (int i = 0; i <= TunNX; i++)
             {
-                bool need = i < TunNX && (jb == 0 || jb == TunNZ || !north[i, jb - 1]);
-                if (need && jb == 0 && ventX > TunX0 + i * TunC && ventX < TunX0 + (i + 1) * TunC)
+                bool need = XEdge(i, jb);
+                if (need && XSpecial(i, jb))
                 {
-                    WallThick(L.root, true, z, TunX0 + i * TunC - TunWall / 2, TunX0 + (i + 1) * TunC + TunWall / 2, y0, y1, mw,
+                    if (s >= 0) { WallThick(L.root, true, z, TunX0 + s * TunC - Ext(1, Owner(s, jb), 1), TunX0 + i * TunC + Ext(1, Owner(i, jb), -1), y0, y1, mw); s = -1; }
+                    WallThick(L.root, true, z, TunX0 + i * TunC - Ext(1, Owner(i, jb), 1), TunX0 + (i + 1) * TunC + Ext(1, Owner(i + 1, jb), -1), y0, y1, mw,
                         new Hole(ventX, 1.05f, DuctY, DuctY + DuctH));
-                    need = false;
+                    continue;
                 }
                 if (need && s < 0) s = i;
-                if (!need && s >= 0) { WallThick(L.root, true, z, TunX0 + s * TunC - TunWall / 2, TunX0 + i * TunC + TunWall / 2, y0, y1, mw); s = -1; }
+                if (!need && s >= 0) { WallThick(L.root, true, z, TunX0 + s * TunC - Ext(1, Owner(s, jb), 1), TunX0 + i * TunC + Ext(1, Owner(i, jb), -1), y0, y1, mw); s = -1; }
             }
         }
         for (int ib = 0; ib <= TunNX; ib++)                       // murs parallèles à Z
@@ -97,25 +117,18 @@ public static partial class EchoesMapGenerator
             int s = -1;
             for (int j = 0; j <= TunNZ; j++)
             {
-                bool need = j < TunNZ && (ib == 0 || ib == TunNX || !east[ib - 1, j]);
-                if (need && ib == 0 && j == TunDoorJ)
+                bool need = ZEdge(ib, j);
+                if (need && ZSpecial(ib, j))
                 {
-                    WallThick(L.root, false, x, TunZ0 + j * TunC, TunZ0 + (j + 1) * TunC, y0, y1, mw, new Hole(DoorZ, DoorW, y0, y0 + DoorH));
-                    need = false;
+                    if (s >= 0) { WallThick(L.root, false, x, TunZ0 + s * TunC - Ext(2, Owner(ib, s), 1), TunZ0 + j * TunC + Ext(2, Owner(ib, j), -1), y0, y1, mw); s = -1; }
+                    WallThick(L.root, false, x, TunZ0 + j * TunC - Ext(2, Owner(ib, j), 1), TunZ0 + (j + 1) * TunC + Ext(2, Owner(ib, j + 1), -1), y0, y1, mw,
+                        new Hole(DoorZ, DoorW, y0, y0 + DoorH));
+                    continue;
                 }
                 if (need && s < 0) s = j;
-                if (!need && s >= 0) { WallThick(L.root, false, x, TunZ0 + s * TunC, TunZ0 + j * TunC, y0, y1, mw); s = -1; }
+                if (!need && s >= 0) { WallThick(L.root, false, x, TunZ0 + s * TunC - Ext(2, Owner(ib, s), 1), TunZ0 + j * TunC + Ext(2, Owner(ib, j), -1), y0, y1, mw); s = -1; }
             }
         }
-        // Poteaux aux croisements de murs (évitent les trous aux angles)
-        for (int ib = 0; ib <= TunNX; ib++)
-            for (int jb = 0; jb <= TunNZ; jb++)
-            {
-                bool inside = ib > 0 && ib < TunNX && jb > 0 && jb < TunNZ;
-                if (inside && east[ib - 1, jb - 1] && east[ib - 1, jb] && north[ib - 1, jb - 1] && north[ib, jb - 1]) continue; // centre d'une salle
-                var p = new Vector3(TunX0 + ib * TunC, y0, TunZ0 + jb * TunC);
-                Box(L.root, "Pilier", p + new Vector3(-TunWall / 2, 0f, -TunWall / 2), p + new Vector3(TunWall / 2, y1 - y0, TunWall / 2), mw, _layerWalls);
-            }
 
         DecorateTunnels(L, east, north, rooms);
         L.patrol = null;
