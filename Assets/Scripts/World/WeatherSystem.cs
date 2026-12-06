@@ -30,6 +30,10 @@ public class WeatherSystem : MonoBehaviour
     [Header("Références (remplies par le générateur)")]
     public Light sun;
     public Material rainMaterial;
+    [Header("Ciels de météo (HDRI Poly Haven, recouvrent le ciel de l'heure)")]
+    public Material overcastSky;
+    public Material rainSky;
+    public Material fogSky;
     [Tooltip("Matériaux extérieurs qui brillent quand c'est mouillé (restaurés à la sortie).")]
     public Material[] wetMaterials;
 
@@ -46,23 +50,34 @@ public class WeatherSystem : MonoBehaviour
     struct Params
     {
         public float cloud, rain, fog, wind, storm;
+        public float cover, skyDark;   // part du ciel de météo, et son assombrissement (orage : ciel noir)
         public static Params Lerp(Params a, Params b, float t) => new Params
         {
             cloud = Mathf.Lerp(a.cloud, b.cloud, t), rain = Mathf.Lerp(a.rain, b.rain, t), fog = Mathf.Lerp(a.fog, b.fog, t),
             wind = Mathf.Lerp(a.wind, b.wind, t), storm = Mathf.Lerp(a.storm, b.storm, t),
+            cover = Mathf.Lerp(a.cover, b.cover, t), skyDark = Mathf.Lerp(a.skyDark, b.skyDark, t),
         };
     }
 
     static Params Of(WeatherType w) => w switch
     {
-        WeatherType.Couvert => new Params { cloud = 0.7f, rain = 0f, fog = 0.15f, wind = 0.45f, storm = 0f },
-        WeatherType.Pluie => new Params { cloud = 0.85f, rain = 0.65f, fog = 0.3f, wind = 0.6f, storm = 0f },
-        WeatherType.Orage => new Params { cloud = 1f, rain = 1f, fog = 0.4f, wind = 1f, storm = 1f },
-        WeatherType.Brouillard => new Params { cloud = 0.5f, rain = 0f, fog = 1f, wind = 0.05f, storm = 0f },
-        _ => new Params { cloud = 0f, rain = 0f, fog = 0f, wind = 0.2f, storm = 0f },
+        WeatherType.Couvert => new Params { cloud = 0.7f, rain = 0f, fog = 0.15f, wind = 0.45f, storm = 0f, cover = 0.85f, skyDark = 1f },
+        WeatherType.Pluie => new Params { cloud = 0.85f, rain = 0.65f, fog = 0.3f, wind = 0.6f, storm = 0f, cover = 1f, skyDark = 0.7f },
+        WeatherType.Orage => new Params { cloud = 1f, rain = 1f, fog = 0.4f, wind = 1f, storm = 1f, cover = 1f, skyDark = 0.4f },
+        WeatherType.Brouillard => new Params { cloud = 0.5f, rain = 0f, fog = 1f, wind = 0.05f, storm = 0f, cover = 0.9f, skyDark = 1f },
+        _ => new Params { cloud = 0f, rain = 0f, fog = 0f, wind = 0.2f, storm = 0f, cover = 0f, skyDark = 1f },
     };
 
     Params _from, _to, _cur;
+    Material _fromSky, _toSky;   // ciels de météo de part et d'autre du changement en cours
+
+    Material SkyFor(WeatherType w) => w switch
+    {
+        WeatherType.Couvert => overcastSky,
+        WeatherType.Pluie or WeatherType.Orage => rainSky != null ? rainSky : overcastSky,
+        WeatherType.Brouillard => fogSky != null ? fogSky : overcastSky,
+        _ => null,
+    };
     float _t = 1f, _transition, _nextChange;
     float _baseFog;
     bool _baseFogOn;
@@ -89,6 +104,7 @@ public class WeatherSystem : MonoBehaviour
         if (sun == null) sun = RenderSettings.sun;
         Current = startWeather;
         _from = _to = _cur = Of(startWeather);
+        _fromSky = _toSky = SkyFor(startWeather);
         ScheduleNext();
 
         // Pluie : boîte au-dessus du joueur, gouttes étirées, tuées au contact (toits, sol)
@@ -173,6 +189,9 @@ public class WeatherSystem : MonoBehaviour
     public void SetWeather(WeatherType w, float transition = -1f, bool lockIt = false)
     {
         Locked = lockIt || Locked;
+        var shown = _t >= 0.5f ? _toSky : _fromSky;           // le ciel de météo le plus visible en ce moment
+        _fromSky = shown != null ? shown : SkyFor(w);
+        _toSky = SkyFor(w) != null ? SkyFor(w) : _fromSky;   // vers le beau temps : on garde la texture, la part tombe à 0
         _from = _cur;
         _to = Of(w);
         _transition = transition >= 0f ? transition : transitionSeconds;
@@ -186,6 +205,14 @@ public class WeatherSystem : MonoBehaviour
 
     /// Mode dev : passe au temps suivant (transition rapide).
     public void Cycle() => SetWeather((WeatherType)(((int)Current + 1) % 5), 4f);
+
+    void SetWeatherSky(Material sky, string tex, string exp, Material src, float light)
+    {
+        if (src == null) return;
+        var t = src.GetTexture("_MainTex");
+        if (sky.GetTexture(tex) != t) sky.SetTexture(tex, t);
+        sky.SetFloat(exp, (src.HasProperty("_Exposure") ? src.GetFloat("_Exposure") : 1f) * light * _cur.skyDark);
+    }
 
     void ScheduleNext() => _nextChange = Time.time + UnityEngine.Random.Range(durationMinutes.x, durationMinutes.y) * 60f;
 
@@ -246,6 +273,7 @@ public class WeatherSystem : MonoBehaviour
         // 2) Ciel, soleil, lumière ambiante, brouillard (à la surface seulement : les sous-sols imposent les leurs)
         if (!underground)
         {
+            float daylight = sun != null ? Mathf.Clamp01(sun.intensity / 1.2f) : 1f;   // avant l'effet des nuages
             if (sun != null)
             {
                 sun.intensity *= 1f - 0.82f * _cur.cloud;
@@ -256,6 +284,15 @@ public class WeatherSystem : MonoBehaviour
             {
                 float dim = 1f - 0.55f * _cur.cloud;
                 if (sky.HasProperty("_ExposureA")) { sky.SetFloat("_ExposureA", sky.GetFloat("_ExposureA") * dim); sky.SetFloat("_ExposureB", sky.GetFloat("_ExposureB") * dim); }
+                if (sky.HasProperty("_Cover"))
+                {
+                    // Ciel de météo : gris le jour, presque noir la nuit, encore plus sombre sous l'orage
+                    float night = Mathf.Lerp(0.035f, 1f, daylight);
+                    SetWeatherSky(sky, "_TexC", "_ExposureC", _fromSky, night);
+                    SetWeatherSky(sky, "_TexD", "_ExposureD", _toSky, night);
+                    sky.SetFloat("_WeatherMix", Mathf.SmoothStep(0f, 1f, _t));
+                    sky.SetFloat("_Cover", _fromSky != null || _toSky != null ? _cur.cover : 0f);
+                }
             }
             RenderSettings.ambientIntensity *= 1f - 0.35f * _cur.cloud;
             var fc = RenderSettings.fogColor;

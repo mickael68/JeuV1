@@ -1,4 +1,5 @@
-// Ciel panoramique qui fond deux HDRI l'un dans l'autre (transitions jour / nuit).
+// Ciel panoramique qui fond deux HDRI l'un dans l'autre (transitions jour / nuit),
+// recouvert par un ciel de météo (C → D pendant un changement de temps).
 Shader "TheEchoesBelow/Skybox Blend"
 {
     Properties
@@ -8,6 +9,12 @@ Shader "TheEchoesBelow/Skybox Blend"
         _ExposureA ("Exposition A", Float) = 1
         _ExposureB ("Exposition B", Float) = 1
         _Blend ("Mélange A → B", Range(0, 1)) = 0
+        [NoScaleOffset] _TexC ("Ciel météo C (HDR)", 2D) = "grey" {}
+        [NoScaleOffset] _TexD ("Ciel météo D (HDR)", 2D) = "grey" {}
+        _ExposureC ("Exposition C", Float) = 1
+        _ExposureD ("Exposition D", Float) = 1
+        _WeatherMix ("Mélange C → D", Range(0, 1)) = 0
+        _Cover ("Part du ciel météo", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -21,9 +28,9 @@ Shader "TheEchoesBelow/Skybox Blend"
             #pragma fragment frag
             #include "UnityCG.cginc"
 
-            sampler2D _TexA, _TexB;
-            half4 _TexA_HDR, _TexB_HDR;
-            float _ExposureA, _ExposureB, _Blend;
+            sampler2D _TexA, _TexB, _TexC, _TexD;
+            half4 _TexA_HDR, _TexB_HDR, _TexC_HDR, _TexD_HDR;
+            float _ExposureA, _ExposureB, _Blend, _ExposureC, _ExposureD, _WeatherMix, _Cover;
 
             struct appdata { float4 vertex : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
@@ -52,7 +59,15 @@ Shader "TheEchoesBelow/Skybox Blend"
                 float2 uv = Radial(i.dir);
                 half3 a = DecodeHDR(tex2Dlod(_TexA, float4(uv, 0, 0)), _TexA_HDR) * _ExposureA;
                 half3 b = DecodeHDR(tex2Dlod(_TexB, float4(uv, 0, 0)), _TexB_HDR) * _ExposureB;
-                return half4(lerp(a, b, _Blend), 1);
+                half3 sky = lerp(a, b, _Blend);
+                // Météo : un ciel couvert / pluvieux / brumeux vient recouvrir celui de l'heure
+                if (_Cover > 0.001)
+                {
+                    half3 c = DecodeHDR(tex2Dlod(_TexC, float4(uv, 0, 0)), _TexC_HDR) * _ExposureC;
+                    half3 d = DecodeHDR(tex2Dlod(_TexD, float4(uv, 0, 0)), _TexD_HDR) * _ExposureD;
+                    sky = lerp(sky, lerp(c, d, _WeatherMix), _Cover);
+                }
+                return half4(sky, 1);
             }
             ENDCG
         }

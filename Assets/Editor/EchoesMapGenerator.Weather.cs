@@ -35,6 +35,10 @@ public static partial class EchoesMapGenerator
         if (w == null) w = sys.AddComponent<WeatherSystem>();
         w.sun = GameObject.Find("Soleil")?.GetComponent<Light>();
         w.rainMaterial = SteamMaterial();
+        // Ciels de météo (Poly Haven, CC0) : couvert, pluie / orage, brouillard
+        w.overcastSky = SkyMat("Ciel_Couvert", "kloofendal_overcast_puresky", 0.9f);
+        w.rainSky = SkyMat("Ciel_Pluie", "overcast_soil_puresky", 0.75f);
+        w.fogSky = SkyMat("Ciel_Brouillard", "kloofendal_misty_morning_puresky", 0.85f);
 
         // Matériaux de l'extérieur et des façades (allées, trottoirs, toits, murs) : ils brilleront mouillés
         var wet = new HashSet<Material>();
