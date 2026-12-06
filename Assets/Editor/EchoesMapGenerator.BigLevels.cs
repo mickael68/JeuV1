@@ -622,13 +622,89 @@ public static partial class EchoesMapGenerator
                 int deg = (east[i, j] ? 1 : 0) + (i > 0 && east[i - 1, j] ? 1 : 0) + (north[i, j] ? 1 : 0) + (j > 0 && north[i, j - 1] ? 1 : 0);
                 if (deg <= 2) candidates.Add(v);
             }
+        var traps = new HashSet<Vector2Int>();
         for (int k = 0; k < 9 && candidates.Count > 0; k++)
         {
             var v = candidates[_rng.Next(candidates.Count)];
             candidates.Remove(v);
             BuildTrapFloor(holder, C(v.x, v.y, fy), respawnStart, rust);
+            traps.Add(v);
             nFloor++;
         }
+
+        // Marques au sol aux croisements. Un explorateur passé avant a laissé des flèches à la craie (vers la sortie)
+        // et barré d'une croix les impasses ; quelqu'un — ou quelque chose — a peint des flèches rouges qui mentent :
+        // elles mènent aux panneaux qui cèdent et aux culs-de-sac. Au joueur de comprendre à qui se fier.
+        var link = new System.Func<Vector2Int, Vector2Int, bool>((c0, c1) =>
+            c1.x == c0.x + 1 ? east[c0.x, c0.y] : c1.x == c0.x - 1 ? c1.x >= 0 && east[c1.x, c0.y]
+            : c1.y == c0.y + 1 ? north[c0.x, c0.y] : c1.y == c0.y - 1 && c1.y >= 0 && north[c0.x, c1.y]);
+        var toExit = new int[DuctNI, DuctNJ];
+        for (int i = 0; i < DuctNI; i++) for (int j = 0; j < DuctNJ; j++) toExit[i, j] = -1;
+        var qe = new Queue<Vector2Int>(); qe.Enqueue(exit); toExit[exit.x, exit.y] = 0;
+        while (qe.Count > 0)
+        {
+            var c0 = qe.Dequeue();
+            foreach (var d in dirs)
+            {
+                var c1 = c0 + d;
+                if (!In(c1.x, c1.y) || toExit[c1.x, c1.y] >= 0 || !link(c0, c1)) continue;
+                toExit[c1.x, c1.y] = toExit[c0.x, c0.y] + 1; qe.Enqueue(c1);
+            }
+        }
+        // Ce qu'il y a au bout d'une branche qui s'éloigne de la sortie : 2 = piège, 1 = impasse
+        int Leads(Vector2Int from, Vector2Int first)
+        {
+            var seen = new HashSet<Vector2Int> { from, first };
+            var st = new Stack<Vector2Int>(); st.Push(first);
+            bool trap = false;
+            while (st.Count > 0)
+            {
+                var c0 = st.Pop();
+                if (traps.Contains(c0)) trap = true;
+                foreach (var d in dirs)
+                {
+                    var c1 = c0 + d;
+                    if (!In(c1.x, c1.y) || seen.Contains(c1) || !link(c0, c1) || toExit[c1.x, c1.y] < toExit[c0.x, c0.y]) continue;
+                    seen.Add(c1); st.Push(c1);
+                }
+            }
+            return trap ? 2 : 1;
+        }
+        var marks = Child(go, "Marques");
+        int nChalk = 0, nRed = 0, nCross = 0;
+        for (int i = 0; i < DuctNI; i++)
+            for (int j = 0; j < DuctNJ; j++)
+            {
+                var c0 = new Vector2Int(i, j);
+                if (c0 == entry || toExit[i, j] <= 0) continue;
+                var exits = new List<Vector2Int>(); var away = new List<Vector2Int>();
+                foreach (var d in dirs)
+                {
+                    var c1 = c0 + d;
+                    if (!In(c1.x, c1.y) || !link(c0, c1)) continue;
+                    if (toExit[c1.x, c1.y] < toExit[i, j]) exits.Add(d); else away.Add(d);
+                }
+                if (exits.Count + away.Count < 3) continue; // pas un croisement
+                var at = C(i, j, fy);
+                bool truePath = onPath.Contains(c0);
+                // Craie : presque toujours sur le bon chemin, parfois aussi hors du chemin (l'explorateur s'est perdu lui aussi)
+                if (exits.Count > 0 && _rng.NextDouble() < (truePath ? 0.8 : 0.3))
+                {
+                    FloorArrow(marks, at, exits[0], "Craie_Fleche"); nChalk++;
+                    if (nChalk == 1 && truePath) // vue de contrôle : on arrive au croisement en rampant
+                    {
+                        var back = at - new Vector3(exits[0].x, 0f, exits[0].y) * 0.9f;
+                        foreach (var d in dirs) if (In(i - d.x, j - d.y) && link(c0, c0 - d) && d != exits[0]) { back = at - new Vector3(d.x, 0f, d.y) * 0.95f; break; }
+                        CaveView(holder, "Vue_Conduit_Fleches", back, at);
+                    }
+                }
+                foreach (var d in away)
+                {
+                    int what = Leads(c0, c0 + d);
+                    if (what == 1 && _rng.NextDouble() < 0.3) { FloorArrow(marks, at, d, "Craie_Croix"); nCross++; }       // impasse barrée
+                    else if (_rng.NextDouble() < (what == 2 ? 0.75 : 0.35)) { FloorArrow(marks, at, d, "Rouge_Fleche"); nRed++; } // leurre
+                }
+            }
 
         // Noir absolu dans tout le conduit : aucune lumière, ambiance noire imposée par une zone
         var zoneGo = new GameObject("Zone_Conduit_Noir");
@@ -650,7 +726,66 @@ public static partial class EchoesMapGenerator
         Cube(down.props, "Grille_Arrachee", new Vector3(xt + 0.6f, down.y + 0.03f, GridZMin + 0.8f), new Vector3(1f, 0.05f, 1.2f),
             Quaternion.Euler(0, 25f, 0), Mat("Grille_Metal", new Color(0.18f, 0.18f, 0.2f), 0.5f), false, -1);
         Marker(down, "Sortie_Tunnel_Aeration", new Vector3(xt, down.y, GridZMin + 1.2f), Color.magenta);
-        Debug.Log($"[EchoesMap] Conduit d'aération : {path.Count} cases sur le bon chemin, {nSteam} jets de vapeur, {nFloor} panneaux piégés.");
+        Debug.Log($"[EchoesMap] Conduit d'aération : {path.Count} cases sur le bon chemin, {nSteam} jets de vapeur, {nFloor} panneaux piégés, flèches : {nChalk} à la craie, {nRed} rouges, {nCross} impasses barrées.");
+    }
+
+    /// Marque au sol (décalque dessiné à la main), au départ d'une branche d'un croisement (dir : direction de la case voisine).
+    /// kind : "Craie_Fleche", "Craie_Croix" ou "Rouge_Fleche" ; une des variantes dessinées, tournée et dimensionnée au hasard.
+    static void FloorArrow(Transform p, Vector3 cellCenter, Vector2Int dir, string kind)
+    {
+        int variants = kind == "Craie_Croix" ? 2 : 3;
+        var m = MarkMat($"{kind}_{_rng.Next(variants) + 1}");
+        if (m == null) return;
+        var fwd = new Vector3(dir.x, 0f, dir.y);
+        float size = (kind == "Craie_Croix" ? 0.55f : 0.72f) * Rand(0.88f, 1.12f);
+        var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        go.name = kind;
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.SetParent(p, false);
+        go.transform.position = cellCenter + fwd * (DuctCell * 0.3f) + Vector3.up * 0.005f;
+        go.transform.rotation = Quaternion.Euler(90f, Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg + Rand(-10f, 10f), 0f);
+        go.transform.localScale = Vector3.one * size;
+        var r = go.GetComponent<MeshRenderer>();
+        r.sharedMaterial = m;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    const string MarkFolder = "Assets/Textures/Marques";
+
+    /// Matériau transparent d'une marque (craie poudreuse ou peinture en bombe), éclairé par la lampe.
+    static Material MarkMat(string id)
+    {
+        string texPath = $"{MarkFolder}/{id}.png";
+        if (!System.IO.File.Exists(texPath)) return null;
+        if (AssetImporter.GetAtPath(texPath) is TextureImporter ti && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp))
+        {
+            ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.mipmapEnabled = true;
+            ti.SaveAndReimport();
+        }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        var shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (tex == null || shader == null) return null;
+        string path = $"{MatFolder}/Marque_{id}.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, path); }
+        mat.shader = shader;
+        mat.SetTexture("_BaseMap", tex);
+        mat.SetColor("_BaseColor", Color.white);
+        mat.SetFloat("_Smoothness", 0f);
+        mat.SetFloat("_EnvironmentReflections", 0f); mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        mat.SetFloat("_SpecularHighlights", 0f); mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+        // Transparent (bords poudreux, brume de la bombe)
+        mat.SetFloat("_Surface", 1f); mat.SetFloat("_Blend", 0f);
+        mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        mat.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetFloat("_ZWrite", 0f);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     static void WallAlongXThin(Transform p, float z, float a, float b, float y0, float y1, Material m, Hole hole, float thick)

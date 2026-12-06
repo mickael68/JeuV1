@@ -87,6 +87,7 @@ public static class EchoesSnapshot
         foreach (var (markerName, file, height, pitch) in new[] {
             ("◆ Vue_Studio_Abandonne", "niveau0_studio_abandonne", 1.1f, 18f),
             ("◆ Conduit_Arrivee (ramper : accroupi)", "conduit_aeration", 0.35f, 5f),
+            ("◆ Vue_Conduit_Fleches", "conduit_fleches", 0.1f, 32f),
             ("◆ Vue_Cafeteria", "residence_cafeteria", 1.6f, 14f),
             ("◆ Vue_Parc_Lac", "parc_lac", 1.7f, 8f),
             ("◆ Vue_Parking", "parking", 1.7f, 6f),
