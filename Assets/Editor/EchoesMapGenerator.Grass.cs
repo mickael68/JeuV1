@@ -62,12 +62,55 @@ public static partial class EchoesMapGenerator
         Debug.Log($"[EchoesMap] Fleurs : {beds} massifs ({flowers} fleurs), taches de fleurs sauvages dans la pelouse.");
     }
 
+    /// -7 : herbe grise et moussue sous le puits de lumière, sur le disque de terre et la roche autour,
+    /// avec des fleurs pâles (blanches, bleutées, mauves) qui ont poussé sans soleil.
+    static void PlantCaveForest(Transform parent, Vector3 c, float r, Material rock, Material soil, Transform soilTr)
+    {
+        if (rock == null) return;
+        var root = Child(parent, "Vegetation_Foret");
+        float R = r * 0.8f;
+        bool Inside(Vector2 p, float noise)
+        {
+            float d = Vector2.Distance(p, new Vector2(c.x, c.z));
+            return d < R * (0.8f + 0.25f * Mathf.PerlinNoise(p.x * 0.25f + 3.1f, p.y * 0.25f + 8.4f)) - noise;
+        }
+        var area = Rect.MinMaxRect(c.x - R * 1.1f, c.z - R * 1.1f, c.x + R * 1.1f, c.z + R * 1.1f);
+        var grass = GrassMat("Herbe_Grotte", new Color(0.05f, 0.07f, 0.05f), new Color(0.3f, 0.38f, 0.26f), new Color(0.36f, 0.38f, 0.3f), 0.35f, 0.04f);
+        var g = PlantGrass(root, "Herbe_Foret", area, c.y, rock, grass, 0.42f, 2, 0.24f, false, p => Inside(p, 0f), false, soilTr, soil, 3f);
+        if (g != null) { g.drawDistance = 30f; g.fullDensityDistance = 12f; }
+        var fl = FlowerMat("Fleurs_Grotte", new Color(0.88f, 0.9f, 0.92f), new Color(0.6f, 0.75f, 0.95f),
+            new Color(0.7f, 0.6f, 0.88f), new Color(0.9f, 0.92f, 0.85f), new Color(0.85f, 0.88f, 0.6f));
+        if (fl != null)
+        {
+            fl.SetColor("_BaseColor", new Color(0.06f, 0.08f, 0.06f)); fl.SetColor("_TipColor", new Color(0.26f, 0.34f, 0.24f));
+            fl.SetFloat("_WindStrength", 0.04f);
+        }
+        var f = PlantGrass(root, "Fleurs_Foret", area, c.y, rock, fl, 0.38f, 1, 0.42f, true,
+            p => Inside(p, 1f) && Mathf.PerlinNoise(p.x * 0.18f + 2.7f, p.y * 0.18f + 9.1f) > 0.45f, false, soilTr, soil, 3f);
+        if (f != null) { f.widthScale = 1.5f; f.drawDistance = 30f; f.fullDensityDistance = 12f; }
+    }
+
+    /// -10 : quelques fleurs fanées dans la pelouse morte, couleurs passées, tiges brunes, aucun vent.
+    static void PlantDeadFlowers(Transform parent, Rect area, float yRef, Material ground)
+    {
+        var m = FlowerMat("Fleurs_Fanees", new Color(0.62f, 0.58f, 0.5f), new Color(0.55f, 0.4f, 0.4f),
+            new Color(0.58f, 0.5f, 0.3f), new Color(0.38f, 0.08f, 0.07f), new Color(0.3f, 0.24f, 0.15f));
+        if (m == null) return;
+        m.SetColor("_BaseColor", new Color(0.07f, 0.06f, 0.04f)); m.SetColor("_TipColor", new Color(0.24f, 0.21f, 0.14f));
+        m.SetFloat("_WindStrength", 0f); m.SetFloat("_Smoothness", 0.05f);
+        var f = PlantGrass(parent, "Fleurs_Fanees", area, yRef, ground, m, 0.5f, 1, 0.32f, true,
+            p => Mathf.PerlinNoise(p.x * 0.11f + 4.2f, p.y * 0.11f + 1.9f) > 0.55f);
+        if (f != null) { f.widthScale = 1.8f; f.heightVariation = 0.35f; f.drawDistance = 32f; f.fullDensityDistance = 14f; }
+    }
+
     /// Sème l'herbe partout où le sol visible (premier obstacle sous le rayon) porte le matériau ground.
     /// yRef : hauteur du sol attendue ; ce qui dépasse de plus de 1,5 m (feuillage, lampadaires, toits) ne bloque pas le rayon.
     static GrassField PlantGrass(Transform parent, string name, Rect area, float yRef, Material ground, Material grass,
-        float cell, int clumpsPerCell, float bladeHeight, bool flowers = false, System.Func<Vector2, bool> keep = null, bool quiet = false, Transform scan = null)
+        float cell, int clumpsPerCell, float bladeHeight, bool flowers = false, System.Func<Vector2, bool> keep = null, bool quiet = false, Transform scan = null,
+        Material altGround = null, float rayUp = 1.5f)
     {
         if (grass == null || ground == null) return null;
+        bool IsGround(Renderer rr) => rr != null && (rr.sharedMaterial == ground || (altGround != null && rr.sharedMaterial == altGround));
         // Décors plats sans collision (massifs, plates-bandes, dalles…) : collision provisoire pour que les rayons les voient
         var temp = new System.Collections.Generic.List<MeshCollider>();
         foreach (var mr in (scan != null ? scan : parent).GetComponentsInChildren<MeshRenderer>())
@@ -82,7 +125,7 @@ public static partial class EchoesMapGenerator
             temp.Add(mc);
         }
         Physics.SyncTransforms();
-        float yTop = yRef + 1.5f, depth = 6f;
+        float yTop = yRef + rayUp, depth = rayUp + 4.5f;
         int nx = Mathf.CeilToInt(area.width / cell), nz = Mathf.CeilToInt(area.height / cell);
         var ys = new float[nx * nz];
         float lo = float.MaxValue, hi = float.MinValue;
@@ -95,8 +138,7 @@ public static partial class EchoesMapGenerator
                 if (keep != null && !keep(new Vector2(from.x, from.z))) continue;
                 if (!Physics.Raycast(from, Vector3.down, out var h, depth, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (h.normal.y < 0.75f) continue;
-                var r = h.collider.GetComponent<Renderer>();
-                if (r == null || r.sharedMaterial != ground) continue;
+                if (!IsGround(h.collider.GetComponent<Renderer>())) continue;
                 ys[z * nx + x] = h.point.y;
                 lo = Mathf.Min(lo, h.point.y); hi = Mathf.Max(hi, h.point.y);
                 hits++;
@@ -106,8 +148,7 @@ public static partial class EchoesMapGenerator
         bool Ground(float px, float pz)
         {
             if (!Physics.Raycast(new Vector3(px, yTop, pz), Vector3.down, out var g, depth, ~0, QueryTriggerInteraction.Ignore)) return false;
-            var gr = g.collider.GetComponent<Renderer>();
-            return g.normal.y >= 0.75f && gr != null && gr.sharedMaterial == ground;
+            return g.normal.y >= 0.75f && IsGround(g.collider.GetComponent<Renderer>());
         }
         float reach = cell * 0.5f + (flowers ? 0.04f : 0.2f);
         var drop = new System.Collections.Generic.List<int>();

@@ -718,7 +718,18 @@ public static partial class EchoesMapGenerator
         fill.color = new Color(0.4f, 0.8f, 0.45f); fill.intensity = 0.6f;
         for (int k = 0; k < 5; k++) MushroomCluster(D, n.c + new Vector3(Rand(-r, r) * 0.7f, 0f, Rand(-r, r) * 0.7f));
         DecorateForestGround(D, n, r);
+        PlantCaveForest(D.props, hc.point, r, hc.collider.GetComponent<Renderer>()?.sharedMaterial, soil.GetComponent<Renderer>().sharedMaterial, soil.transform);
         Marker(D, "Foret_Souterraine", hc.point, Color.green);
+        // Vue du sol de la forêt : depuis le bord, à hauteur d'yeux, un angle où aucun tronc ne bouche la vue
+        for (int k = 0; k < 12; k++)
+        {
+            float a = k * Mathf.PI / 6f;
+            if (!CaveFloor(n.c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r * 0.6f, out var e)) continue;
+            var target = hc.point + (e.point - hc.point) * 0.2f;
+            if (Physics.Linecast(e.point + Vector3.up * 2.1f, target + Vector3.up * 0.3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+            CaveView(D, "Vue_Grotte_Foret_Sol", e.point, new Vector3(target.x, e.point.y, target.z));
+            break;
+        }
         CaveView(D, "Vue_Grotte_Foret", n.c + new Vector3(r * 0.75f, -n.radii.y * 0.25f, 0f), n.c + Vector3.down * 3f);
     }
 
