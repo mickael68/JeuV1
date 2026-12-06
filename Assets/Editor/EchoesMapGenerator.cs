@@ -172,9 +172,7 @@ public static partial class EchoesMapGenerator
         // Escalier caché du niveau 0 vers -1 et -2 ; grille verrouillée au -1 (missions à finir avant le -2)
         new ShaftDef(Side.East, -2, -1, 0) { gateLevel = -1 },
         // -2 → -3 : pas d'escalier ni d'ascenseur, mais le tunnel d'aération (BuildVentTunnel)
-        new ShaftDef(Side.West, -4, -3),
-        new ShaftDef(Side.East, -5, -4),
-        new ShaftDef(Side.West, -6, -5),
+        // -3 ↔ -4 ↔ -5 ↔ -6 : plus d'escaliers ; on y changera d'étage par d'autres mécanismes (à venir)
     };
 
     // ───────────────────────── Point d'entrée ─────────────────────────

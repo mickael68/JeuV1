@@ -79,7 +79,7 @@ public static partial class EchoesMapGenerator
         bool XEdge(int i, int jb) => i >= 0 && i < TunNX && jb >= 0 && jb <= TunNZ && (jb == 0 || jb == TunNZ || !north[i, jb - 1]);
         bool ZEdge(int ib, int j) => j >= 0 && j < TunNZ && ib >= 0 && ib <= TunNX && (ib == 0 || ib == TunNX || !east[ib - 1, j]);
         bool XSpecial(int i, int jb) => jb == 0 && ventX > TunX0 + i * TunC && ventX < TunX0 + (i + 1) * TunC; // mur percé, posé à part
-        bool ZSpecial(int ib, int j) => ib == 0 && j == TunDoorJ;
+        bool ZSpecial(int ib, int j) => L.doorWest && ib == 0 && j == TunDoorJ;   // porte d'escalier (aucune pour l'instant)
         // Propriétaire du croisement (ib, jb) : axe (1 = X, 2 = Z, 0 = aucun) et côté (-1 : l'arête avant, +1 : l'arête après, 0 : les deux, mur traversant)
         (int axis, int side) Owner(int ib, int jb)
         {
