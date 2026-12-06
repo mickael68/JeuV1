@@ -133,6 +133,7 @@ public static partial class EchoesMapGenerator
         ["Parc_Gravier"] = new Surface("rocky_terrain_02", 2f, T(0.85f, 0.8f, 0.72f)),
         ["Lac_Berge"] = new Surface("dirt_floor", 2.5f, T(0.62f, 0.5f, 0.38f)),
         ["Ponton_Bois"] = new Surface("worn_planks", 2f, T(0.85f, 0.75f, 0.62f)),
+        ["Barriere_Bois"] = new Surface("worn_planks", 1.2f, T(0.72f, 0.62f, 0.5f)),   // bois grisé par les intempéries
         ["Massif_Terre"] = new Surface("dirt_floor", 2f, G(0.6f)),
         ["Exterieur_Allee"] = new Surface("concrete_pavement", 1.6f, T(0.95f, 0.9f, 0.82f)), // même dallage que les chemins du parc
         ["Facade_Brique"] = new Surface("red_brick_03", 2.5f, G(0.9f)),

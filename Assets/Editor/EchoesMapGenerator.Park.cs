@@ -346,6 +346,56 @@ public static partial class EchoesMapGenerator
         CaveProp(P, "stone_fire_pit", new Vector3(r.xMin - 2.5f, gy, r.center.y), 0f, new Vector3(1.4f, 0.4f, 1.4f), true); // barbecue en pierre
         StreetLamp(P, new Vector3(r.center.x - 4f, gy, r.center.y));
         StreetLamp(P, new Vector3(r.center.x + 4f, gy, r.center.y));
+        PicnicFence(root, r, gy);
+    }
+
+    /// Barrière rustique en bois tout autour de l'aire (barbecue compris), ouverte face à l'allée qui vient de la boucle.
+    /// Poteaux tous les 2 m environ, deux lisses ; le bois a vécu : poteaux un peu penchés, une lisse tombée de temps en temps.
+    static void PicnicFence(Transform root, Rect r, float gy)
+    {
+        var wood = Mat("Barriere_Bois", new Color(0.45f, 0.36f, 0.27f));
+        var parent = Child(root, "Barriere_Pique_Nique");
+        const float m = 0.6f, gate = 2.6f, postH = 1.0f, step = 2f;
+        float x0 = r.xMin - 4.3f, x1 = r.xMax + m, z0 = r.yMin - m, z1 = r.yMax + m;   // à l'ouest : le barbecue est dedans
+        float gx0 = r.center.x - gate * 0.5f, gx1 = r.center.x + gate * 0.5f;          // ouverture au nord, face à l'allée
+        int posts = 0, rails = 0;
+
+        void Post(Vector3 at, float h)
+        {
+            var tilt = Quaternion.Euler(Rand(-3f, 3f), Rand(0f, 90f), Rand(-3f, 3f));
+            Cube(parent, "Poteau", at + Vector3.up * (h * 0.5f - 0.15f), new Vector3(0.12f, h + 0.3f, 0.12f), tilt, wood, true, _layerFurniture);
+            posts++;
+        }
+        void Rail(Vector3 a, Vector3 b, float y)
+        {
+            var pa = a + Vector3.up * (y + Rand(-0.03f, 0.03f));
+            var pb = b + Vector3.up * (y + Rand(-0.03f, 0.03f));
+            if (_rng.NextDouble() < 0.06) // lisse décrochée d'un côté, qui pend jusqu'au sol
+                pb = new Vector3(pb.x, gy + 0.05f, pb.z) + Vector3.Cross(Vector3.up, (pb - pa).normalized) * 0.15f;
+            var d = pb - pa;
+            Cube(parent, "Lisse", (pa + pb) * 0.5f, new Vector3(0.07f, 0.11f, d.magnitude + 0.1f), Quaternion.LookRotation(d.normalized, Vector3.up) * Quaternion.Euler(0f, 0f, Rand(-4f, 4f)), wood, true, _layerFurniture);
+            rails++;
+        }
+        void Side(Vector3 a, Vector3 b)
+        {
+            float len = (b - a).magnitude;
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / step));
+            for (int i = 0; i < n; i++)
+            {
+                var pa = Vector3.Lerp(a, b, (float)i / n); var pb = Vector3.Lerp(a, b, (float)(i + 1) / n);
+                Post(pa, postH);
+                Rail(pa, pb, 0.45f); Rail(pa, pb, 0.85f);
+            }
+        }
+        Vector3 P3(float x, float z) => new Vector3(x, gy, z);
+        Side(P3(x0, z0), P3(x1, z0));   // sud
+        Side(P3(x1, z0), P3(x1, z1));   // est
+        Side(P3(x1, z1), P3(gx1, z1));  // nord, jusqu'à l'ouverture
+        Post(P3(gx1, z1), 1.25f);       // montants de l'entrée, plus hauts
+        Post(P3(gx0, z1), 1.25f);
+        Side(P3(gx0, z1), P3(x0, z1));  // nord, après l'ouverture
+        Side(P3(x0, z1), P3(x0, z0));   // ouest
+        Debug.Log($"[EchoesMap] Pique-nique : barrière en bois de {2 * (x1 - x0) + 2 * (z1 - z0) - gate:0} m ({posts} poteaux, {rails} lisses), ouverte face à l'allée.");
     }
 
     // ───────────────────────── Jardin d'entrée ─────────────────────────
