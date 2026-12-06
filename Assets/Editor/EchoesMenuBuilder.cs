@@ -83,9 +83,30 @@ public static class EchoesMenuBuilder
 
         var camGo = new GameObject("Camera") { tag = "MainCamera" };
         var cam = camGo.AddComponent<Camera>();
-        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.clearFlags = CameraClearFlags.SolidColor;   // passe au ciel une fois la résidence chargée (MenuBackdrop)
         cam.backgroundColor = Color.black;
+        cam.farClipPlane = 2000f;
+        cam.fieldOfView = 50f;
         camGo.AddComponent<AudioListener>();
+        var backdrop = camGo.AddComponent<MenuBackdrop>();
+
+        // Ambiance du fond animé : ciel du soir, soleil bas et chaud, brume légère
+        var dusk = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Ciel/Ciel_Soir.mat");
+        if (dusk != null) RenderSettings.skybox = dusk;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+        RenderSettings.ambientIntensity = 0.8f;
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.0012f;
+        RenderSettings.fogColor = new Color(0.42f, 0.38f, 0.4f);
+        var sunGo = new GameObject("Soleil_Menu");
+        var sun = sunGo.AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.color = new Color(1f, 0.72f, 0.5f);
+        sun.intensity = 0.55f;
+        sun.shadows = LightShadows.Soft;
+        sunGo.transform.rotation = Quaternion.Euler(9f, -110f, 0f);
+        RenderSettings.sun = sun;
 
         new GameObject("GameManager").AddComponent<GameManager>();
         CreateEventSystem();
@@ -114,8 +135,9 @@ public static class EchoesMenuBuilder
             fit.aspectRatio = h > 0 ? (float)w / h : 16f / 9f;
         }
         else raw.color = new Color(0.03f, 0.03f, 0.04f);
+        backdrop.stillImage = raw;   // affichée pendant le chargement de la résidence
 
-        var shade = Img("Assombrissement", root, new Color(0f, 0f, 0f, 0.45f));
+        var shade = Img("Assombrissement", root, new Color(0f, 0f, 0f, 0.35f));
         shade.raycastTarget = false;
         Stretch(shade.rectTransform);
 

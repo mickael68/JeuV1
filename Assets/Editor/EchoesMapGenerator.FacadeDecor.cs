@@ -44,6 +44,19 @@ public static partial class EchoesMapGenerator
         }
 
         float top = FacadeTop;
+        // Trajet de la caméra du menu principal : arc lent devant l'entrée (façade est), vue plongeante sur la résidence
+        {
+            var all = Rect.MinMaxRect(Mathf.Min(main.r.xMin, wing.r.xMin), Mathf.Min(main.r.yMin, wing.r.yMin), Mathf.Max(main.r.xMax, wing.r.xMax), Mathf.Max(main.r.yMax, wing.r.yMax));
+            var mv = new GameObject("Vue_Menu").AddComponent<MenuViewPath>();
+            mv.transform.SetParent(ext, false);
+            mv.center = new Vector3(all.center.x, gy, all.center.y);
+            mv.target = new Vector3(all.center.x + all.width * 0.15f, gy + (top - gy) * 0.45f, all.center.y);
+            mv.radius = Mathf.Max(all.width, all.height) * 0.5f + 26f;
+            mv.height = top + 7f;
+            mv.baseAngle = -15f;   // un peu vers le sud-est : l'entrée et le parc
+            mv.arc = 70f;
+            mv.period = 140f;
+        }
         foreach (var b in blocks)
         {
             // Soubassement (0,6 m au-dessus du sol), bandeaux à chaque plancher, corniche, acrotère + couvertine
