@@ -474,7 +474,7 @@ public static partial class EchoesMapGenerator
         Cue("Cue_Loge", Loc(l0 + 0.3f, g0 + 0.2f, 0.1f), Loc(l1 - 0.3f, g1 - 0.2f, 2.2f),
             "Une loge à ton nom. Personne ne t'a jamais dit que tu en avais une.");
 
-        if (SndAmbBasement != null) WaterSound(root, head, SndAmbBasement, 0.25f, 30f);
+        if (SndAmbBasement != null) WaterSound(root, head, SndAmbBasement, 0.25f, 30f, 0);
 
         // Vues de contrôle (menu « Capturer des vues de la map »)
         // (le repère est au sol, la capture se fait à hauteur d'œil : on vise le point voulu moins 1,6 m)

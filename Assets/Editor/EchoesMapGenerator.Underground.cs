@@ -372,7 +372,7 @@ public static partial class EchoesMapGenerator
         stain.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         Drips(p, top + Vector3.down * 0.03f, L.h - 0.05f, Rand(1.5f, 5f));
         Puddle(p, floor, Rand(0.5f, 1.1f));
-        WaterSound(p, floor + Vector3.up * 0.2f, SndDrip, 0.35f, 9f);
+        WaterSound(p, floor + Vector3.up * 0.2f, SndDrip, 0.35f, 9f, L.number);
     }
 
     /// Tuyau arraché qui pend du plafond et goutte par son extrémité.
@@ -389,7 +389,7 @@ public static partial class EchoesMapGenerator
             Cylinder(p, "Tuyau_Arrache", mid, 0.1f, Vector3.Distance(anchor, end), Quaternion.FromToRotation(Vector3.up, (end - anchor).normalized), m, false);
         Drips(p, end + Vector3.down * 0.05f, end.y - L.y, Rand(4f, 9f));
         Puddle(p, new Vector3(end.x, L.y, end.z), Rand(0.7f, 1.3f));
-        WaterSound(p, new Vector3(end.x, L.y + 0.2f, end.z), SndDrip, 0.45f, 11f);
+        WaterSound(p, new Vector3(end.x, L.y + 0.2f, end.z), SndDrip, 0.45f, 11f, L.number);
     }
 
     /// Gouttes : particules étirées qui tombent sous la gravité, du point "from" jusqu'au sol (hauteur "fall").

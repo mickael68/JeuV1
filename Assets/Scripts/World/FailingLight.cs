@@ -16,6 +16,8 @@ public class FailingLight : MonoBehaviour
     public Color emission = new Color(0.85f, 0.95f, 1f) * 2.5f;
     [Tooltip("Grésillement (optionnel), joué quand le néon est allumé.")]
     public AudioClip buzz;
+    [Tooltip("Niveau du néon : le grésillement ne s'entend que si le joueur y est (il traverserait le terrain). int.MinValue = partout.")]
+    public int floor = int.MinValue;
 
     private Light _light;
     private float _base;
@@ -43,6 +45,7 @@ public class FailingLight : MonoBehaviour
 
     private void Update()
     {
+        if (_audio != null) _audio.mute = floor != int.MinValue && (FloorZone.Current == null || FloorZone.Current.floorNumber != floor);
         if (mode == Mode.Dead) { Set(false, 0f); return; }
 
         _timer -= Time.deltaTime;

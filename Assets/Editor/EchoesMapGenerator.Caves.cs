@@ -649,7 +649,7 @@ public static partial class EchoesMapGenerator
         water.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         float lakeR = Mathf.Min(n.radii.x, n.radii.z) * 0.78f;
         WaterVolumeDisc(D.props, "Lac_Patauger", new Vector3(n.c.x, waterY, n.c.z), lakeR, 0.55f);
-        WaterSound(D.props, new Vector3(n.c.x, waterY + 0.5f, n.c.z), SndRiver, 0.18f, lakeR + 10f); // clapotis
+        WaterSound(D.props, new Vector3(n.c.x, waterY + 0.5f, n.c.z), SndRiver, 0.18f, lakeR + 10f, D.number); // clapotis
         for (int k = 0; k < 4; k++) MushroomCluster(D, n.c + new Vector3(Rand(-8f, 8f), 0f, Rand(-8f, 8f)));
         var l = PointLight(D, n.c + Vector3.up * 2f, 18f, D.props);
         l.color = new Color(0.25f, 0.55f, 0.7f); l.intensity = 0.7f;
@@ -744,7 +744,7 @@ public static partial class EchoesMapGenerator
             if (dir.sqrMagnitude < 0.01f) continue;
             var rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
             WaterVolumeBox(parent, "Riviere_Patauger", h.point + Vector3.up * 0.8f, new Vector3(e.r * 0.8f, 1.6f, dir.magnitude + 0.6f), rot, 0.7f);
-            if (i % 4 == 0) WaterSound(parent, h.point + Vector3.up * 0.3f, SndRiver, 0.45f, 14f);
+            if (i % 4 == 0) WaterSound(parent, h.point + Vector3.up * 0.3f, SndRiver, 0.45f, 14f, D.number);
         }
         if (n > 30) // vue de contrôle : on remonte la rivière du regard
         {

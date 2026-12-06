@@ -262,6 +262,7 @@ public static partial class EchoesMapGenerator
         fl.mode = mode;
         fl.tube = tube.GetComponent<Renderer>();
         if (mode != FailingLight.Mode.Dead) fl.buzz = SndNeonBuzz;
+        fl.floor = L.number;   // grésillement muet hors de ce niveau
 
         if (hanging) // décrochée : pivote autour d'une extrémité
         {

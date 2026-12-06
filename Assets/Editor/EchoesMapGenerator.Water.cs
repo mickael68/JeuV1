@@ -85,7 +85,7 @@ public static partial class EchoesMapGenerator
     }
 
     /// Son d'eau en boucle, spatialisé (rivière, clapotis, gouttes).
-    static void WaterSound(Transform p, Vector3 pos, AudioClip clip, float volume, float maxDistance)
+    static void WaterSound(Transform p, Vector3 pos, AudioClip clip, float volume, float maxDistance, int floor)
     {
         if (clip == null) return;
         var go = new GameObject("Son_" + clip.name);
@@ -102,6 +102,7 @@ public static partial class EchoesMapGenerator
         a.maxDistance = maxDistance;
         a.dopplerLevel = 0f;
         a.time = 0f;
+        go.AddComponent<ZoneSound>().floor = floor;   // muet hors de son niveau (les sons traversent les dalles)
         NonStatic(go);
     }
 }

@@ -291,7 +291,7 @@ public static partial class EchoesMapGenerator
         water.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         water.AddComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild = true;
         WaterVolumeBox(root, "Lac_Patauger", new Vector3(LakeC.x, gy - 0.9f, LakeC.y), new Vector3(LakeR.x * 2.3f * k, 1.5f, LakeR.y * 2.3f * k), Quaternion.identity, 0.55f, gy - LakeWater);
-        WaterSound(root, new Vector3(LakeC.x, gy, LakeC.y), SndRiver, 0.12f, 18f);
+        WaterSound(root, new Vector3(LakeC.x, gy, LakeC.y), SndRiver, 0.12f, 18f, P.number);
 
         // Pierres et roseaux sur la berge, ponton en bois au nord
         int n = 44;

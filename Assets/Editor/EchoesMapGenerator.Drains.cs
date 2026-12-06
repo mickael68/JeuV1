@@ -200,7 +200,7 @@ public static partial class EchoesMapGenerator
             Cube(D.props, "Vanne_Glissiere", new Vector3(DrainGateX, y0 + DrainH * 0.5f, DrainCorrZ + s * 1.43f), new Vector3(0.3f, DrainH, 0.1f), Quaternion.identity, iron, true, _layerWalls);
         Plaque(D, "SECTEUR NOYÉ — POMPES À L'ARRÊT", new Vector3(DrainGateX - 1.6f, y0 + 2.2f, zN - Wall * 0.5f - 0.02f), Vector3.back);
         Puddle(D.props, new Vector3(DrainGateX - 0.8f, y0 + 0.2f, DrainCorrZ), 1.0f);
-        WaterSound(D.props, new Vector3(DrainGateX - 0.3f, y0 + 0.5f, DrainCorrZ), SndDrip, 0.5f, 10f);
+        WaterSound(D.props, new Vector3(DrainGateX - 0.3f, y0 + 0.5f, DrainCorrZ), SndDrip, 0.5f, 10f, D.number);
 
         // Station de pompage : badge du labo + courant ; trois pompes, pupitre et manette
         if (rooms.TryGetValue('P', out var pr))
@@ -242,6 +242,8 @@ public static partial class EchoesMapGenerator
             ps.lever = lever;
             var hum = desk.AddComponent<AudioSource>();
             hum.clip = SndAmbBasement; hum.loop = true; hum.playOnAwake = false; hum.spatialBlend = 1f; hum.volume = 0.5f; hum.maxDistance = 25f;
+            hum.rolloffMode = AudioRolloffMode.Linear; hum.minDistance = 1f;
+            desk.AddComponent<ZoneSound>().floor = D.number;   // pas à travers les dalles
             ps.pumpHum = hum;
             NonStatic(desk);
             Plaque(D, "POMPES DE RELEVAGE — COLLECTEUR LABO", new Vector3(R.center.x, yy + 2.5f, R.yMax - Wall * 0.5f - 0.02f), Vector3.back);
