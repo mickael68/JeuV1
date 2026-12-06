@@ -98,6 +98,17 @@ public class InventoryUI : MonoBehaviour
         lbl.text = "Lampe";
         _batteryLabel = lbl;
 
+        // Jauge d'endurance (à droite de la barre) : visible seulement quand elle n'est pas pleine
+        var st = Rect("Endurance", transform, new Vector2(0.5f, 0f), new Vector2(total * 0.5f + 90f, 62f), new Vector2(120f, 18f));
+        _staminaGroup = st.gameObject.AddComponent<CanvasGroup>();
+        _staminaGroup.alpha = 0f;
+        st.gameObject.AddComponent<Image>().color = SlotBg;
+        var sf = Rect("Souffle", st, new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(114f, 12f));
+        sf.pivot = new Vector2(0f, 0.5f);
+        _staminaFill = sf.gameObject.AddComponent<Image>();
+        var sl = Text("Libelle", st, new Vector2(0.5f, 1f), new Vector2(0f, 14f), new Vector2(140f, 22f), 16f, TextAlignmentOptions.Center, new Color(1f, 1f, 1f, 0.55f));
+        sl.text = "Souffle";
+
         // Panneau de détail (Tab)
         var d = Rect("Detail", transform, new Vector2(0.5f, 0f), new Vector2(0f, 260f), new Vector2(620f, 170f));
         d.gameObject.AddComponent<Image>().color = new Color(0.04f, 0.04f, 0.05f, 0.88f);
@@ -146,9 +157,20 @@ public class InventoryUI : MonoBehaviour
         }
     }
 
+    private CanvasGroup _staminaGroup;
+    private Image _staminaFill;
+
     private void Update()
     {
         if (_name != null && Time.unscaledTime > _nameHideAt && !_inv.DetailsOpen) _name.text = "";
+        var player = PlayerController.Instance;
+        if (_staminaFill != null && player != null)
+        {
+            float k = player.Stamina01;
+            _staminaFill.rectTransform.sizeDelta = new Vector2(114f * k, 12f);
+            _staminaFill.color = player.Exhausted ? new Color(1f, 0.3f, 0.25f, 0.9f) : new Color(0.75f, 0.9f, 1f, 0.9f);
+            _staminaGroup.alpha = Mathf.MoveTowards(_staminaGroup.alpha, k < 0.999f ? 1f : 0f, Time.unscaledDeltaTime * 2f);
+        }
         var fb = FlashlightBattery.Instance;
         if (_batteryFill != null && fb != null)
         {

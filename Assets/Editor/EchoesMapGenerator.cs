@@ -263,6 +263,7 @@ public static partial class EchoesMapGenerator
             EnsureSunPlayerAndSystems();
             SetupSky();
             EnableWaterRendering(); // profondeur + image de la scène pour l'eau
+            EnsureShadowQuality();  // ombres douces en cascades + occlusion ambiante
             AssignPlayerAndAmbienceSounds();
             SetupWeather();
             EnsurePlayerInventory();

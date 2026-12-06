@@ -403,6 +403,46 @@ public static partial class EchoesMapGenerator
         }
     }
 
+    /// Conteneur à ordures à roulettes (modèle construit) : cuve, rebord, couvercle (éventuellement entrouvert),
+    /// barre de préhension et deux roues à l'arrière. "floor" = milieu de l'emprise au sol ; +z local = face avant.
+    static void WheelieBin(Transform p, Vector3 floor, float yaw, Color body, Color lid, bool lidOpen)
+    {
+        var root = new GameObject("Conteneur_Poubelle").transform;
+        root.SetParent(p, false);
+        root.SetPositionAndRotation(floor, Quaternion.Euler(0f, yaw, 0f));
+        var mb = Mat("Conteneur_" + ColorUtility.ToHtmlStringRGB(body), body, 0.35f);
+        var ml = Mat("Couvercle_" + ColorUtility.ToHtmlStringRGB(lid), lid, 0.35f);
+        var dark = Mat("Caoutchouc_Noir", new Color(0.04f, 0.04f, 0.04f), 0.2f);
+        var grey = Mat("Grille_Metal", new Color(0.18f, 0.18f, 0.2f), 0.5f);
+        const float W = 0.58f, D = 0.72f, H = 1.0f;
+        Vector3 At(float x, float y, float z) => root.TransformPoint(new Vector3(x, y, z));
+        var r = root.rotation;
+        // Cuve (posée un peu au-dessus du sol par les roues), nervures sur les côtés, rebord du haut
+        var tub = Cube(root, "Cuve", At(0f, 0.08f + (H - 0.1f) * 0.5f, 0f), new Vector3(W, H - 0.1f, D), r, mb, true, _layerFurniture);
+        foreach (var sx in new[] { -1f, 1f })
+            for (int k = 0; k < 2; k++)
+                Cube(root, "Nervure", At(sx * (W * 0.5f + 0.008f), 0.55f, -0.2f + k * 0.4f), new Vector3(0.016f, 0.7f, 0.05f), r, mb, false, -1);
+        Cube(root, "Rebord", At(0f, H - 0.03f, -0.01f), new Vector3(W + 0.04f, 0.05f, D + 0.04f), r, mb, false, -1);
+        // Couvercle, charnière à l'arrière (-z) ; entrouvert : relevé d'un angle
+        var hinge = new GameObject("Charniere").transform;
+        hinge.SetParent(root, false);
+        hinge.localPosition = new Vector3(0f, H + 0.005f, -D * 0.5f - 0.03f);
+        hinge.localRotation = Quaternion.Euler(lidOpen ? -Rand(25f, 40f) : 0f, 0f, 0f);
+        Cube(hinge, "Couvercle", hinge.TransformPoint(new Vector3(0f, 0.02f, D * 0.5f + 0.06f)), new Vector3(W + 0.06f, 0.04f, D + 0.1f), hinge.rotation, ml, false, -1);
+        Cube(hinge, "Prise_Couvercle", hinge.TransformPoint(new Vector3(0f, 0.0f, D + 0.1f)), new Vector3(W * 0.6f, 0.05f, 0.03f), hinge.rotation, ml, false, -1);
+        // Barre de préhension à l'arrière, sur deux pattes
+        Cylinder(root, "Poignee", At(0f, H - 0.06f, -D * 0.5f - 0.07f), 0.016f, W - 0.04f, r * Quaternion.Euler(0f, 0f, 90f), grey, false);
+        foreach (var sx in new[] { -1f, 1f })
+            Cube(root, "Patte_Poignee", At(sx * (W * 0.5f - 0.04f), H - 0.06f, -D * 0.5f - 0.035f), new Vector3(0.03f, 0.04f, 0.07f), r, mb, false, -1);
+        // Roues et essieu à l'arrière
+        Cylinder(root, "Essieu", At(0f, 0.1f, -D * 0.5f + 0.02f), 0.012f, W + 0.08f, r * Quaternion.Euler(0f, 0f, 90f), grey, false);
+        foreach (var sx in new[] { -1f, 1f })
+            Cylinder(root, "Roue", At(sx * (W * 0.5f + 0.025f), 0.1f, -D * 0.5f + 0.02f), 0.1f, 0.05f, r * Quaternion.Euler(0f, 0f, 90f), dark, false);
+        // Patin à l'avant
+        Cube(root, "Patin", At(0f, 0.04f, D * 0.5f - 0.08f), new Vector3(W - 0.1f, 0.08f, 0.06f), r, dark, false, -1);
+        NonStatic(root.gameObject);
+    }
+
     /// Abri à vélos (arceaux sous un toit) et local à conteneurs, près de l'angle sud-est.
     /// Mobilier urbain autour de l'entrée : poubelles (dans le local en brique), sacs, borne incendie,
     /// coffret électrique, regards, banquettes urbaines (modèles Poly Haven).
@@ -414,10 +454,12 @@ public static partial class EchoesMapGenerator
         Cube(p, "Muret_Poubelles", bc + new Vector3(0f, 0.65f, 1.0f), new Vector3(3.6f, 1.3f, 0.2f), Quaternion.identity, brick, true, _layerWalls);
         Cube(p, "Muret_Poubelles", bc + new Vector3(1.8f, 0.65f, 0f), new Vector3(0.2f, 1.3f, 2.0f), Quaternion.identity, brick, true, _layerWalls);
         Cube(p, "Muret_Poubelles", bc + new Vector3(-1.8f, 0.65f, 0f), new Vector3(0.2f, 1.3f, 2.0f), Quaternion.identity, brick, true, _layerWalls);
-        for (int k = 0; k < 3; k++)
-            Model(X, KFurniture + "trashcan", bc + new Vector3(-1.1f + k * 1.1f, 0f, 0.4f), Rand(0f, 360f), new Vector3(0.7f, 1.05f, 0.7f), brick);
+        // Conteneurs à roulettes (ordures : vert ; tri : gris à couvercle jaune ; verre : gris), poignée vers l'ouverture du local
+        WheelieBin(p, bc + new Vector3(-1.1f, 0f, 0.35f), Rand(-6f, 6f), new Color(0.13f, 0.27f, 0.16f), new Color(0.12f, 0.24f, 0.14f), false);
+        WheelieBin(p, bc + new Vector3(0f, 0f, 0.35f), Rand(-6f, 6f), new Color(0.24f, 0.25f, 0.26f), new Color(0.85f, 0.68f, 0.1f), true);
+        WheelieBin(p, bc + new Vector3(1.1f, 0f, 0.35f), Rand(-6f, 6f), new Color(0.24f, 0.25f, 0.26f), new Color(0.22f, 0.23f, 0.24f), false);
         foreach (var dx in new[] { -1.45f, 1.45f })
-            CaveProp(X, "trashbag", bc + new Vector3(dx, 0f, 0.55f), Rand(0f, 360f), Vector3.one * Rand(0.6f, 0.75f));
+            CaveProp(X, "trashbag", bc + new Vector3(dx, 0f, -0.55f), Rand(0f, 360f), Vector3.one * Rand(0.55f, 0.7f));   // devant, à côté des conteneurs
         // Borne incendie et coffret électrique près de l'entrée, regards sur l'allée
         CaveProp(X, "fire_hydrant", new Vector3(main.xMax + 3.2f, gy, ExitZ + 3.2f), Rand(0f, 360f), new Vector3(0.5f, 0.85f, 0.5f), true);
         CaveProp(X, "utility_box_02", new Vector3(main.xMax + 0.45f, gy, main.yMin + 2.5f), 90f, new Vector3(0.8f, 1.2f, 0.45f), true);

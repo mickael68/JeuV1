@@ -21,9 +21,27 @@ public class PlayerController : MonoBehaviour
 
     // ── Saut & Gravité ──
     [Header("Jump & Gravity")]
-    [SerializeField] private float jumpForce = 6f;
+    [Tooltip("Hauteur d'un saut (m). Gardée basse : on ne franchit pas un muret d'1 m 30 en sautant.")]
+    [SerializeField] private float jumpHeight = 0.5f;
     [SerializeField] private float gravity = 20f;
     [SerializeField] private float fallGravityMultiplier = 1.5f;
+
+    // ── Endurance ──
+    [Header("Endurance (sprint et saut)")]
+    [Tooltip("Secondes de sprint avec une jauge pleine.")]
+    [SerializeField] private float staminaMax = 6f;
+    [Tooltip("Récupération par seconde (en secondes de sprint).")]
+    [SerializeField] private float staminaRegen = 1.1f;
+    [Tooltip("Pause avant que la jauge remonte, après un effort.")]
+    [SerializeField] private float staminaRegenDelay = 1.2f;
+    [SerializeField] private float jumpStaminaCost = 0.8f;
+    [Tooltip("Une fois à bout de souffle, part de la jauge à retrouver avant de pouvoir sprinter de nouveau.")]
+    [Range(0f, 1f)] [SerializeField] private float exhaustedRecover = 0.35f;
+
+    private float _stamina = -1f, _staminaWait;
+    /// Jauge d'endurance (0 à 1) et état « à bout de souffle » (pour l'interface).
+    public float Stamina01 => staminaMax > 0f ? Mathf.Clamp01(_stamina / staminaMax) : 1f;
+    public bool Exhausted { get; private set; }
 
     // ── Caméra ──
     [Header("Camera")]
@@ -182,6 +200,7 @@ public class PlayerController : MonoBehaviour
         // Gabarit d'étudiant : taille et hauteur des yeux
         _controller.height = bodyHeight;
         _controller.center = new Vector3(_controller.center.x, bodyHeight * 0.5f, _controller.center.z);
+        _controller.stepOffset = 0.35f;   // marches d'escalier oui, muret ou poubelle non
         var camPos = _camera.transform.localPosition;
         _camera.transform.localPosition = new Vector3(camPos.x, eyeHeight, camPos.z);
         _defaultCameraY = _camera.transform.localPosition.y;
@@ -373,13 +392,29 @@ public class PlayerController : MonoBehaviour
         UpdateCrouch(dt);
 
         // ── Saut ──
-        if (KeyBindings.Held(GameAction.Jump) && _controller.isGrounded && !_isCrouching)
+        if (_stamina < 0f) _stamina = staminaMax;
+        if (KeyBindings.Held(GameAction.Jump) && _controller.isGrounded && !_isCrouching && !Exhausted && _stamina >= jumpStaminaCost * 0.5f)
         {
-            _velocity.y = jumpForce;
+            _velocity.y = Mathf.Sqrt(2f * gravity * Mathf.Max(0.05f, jumpHeight));
+            _stamina = Mathf.Max(0f, _stamina - jumpStaminaCost);
+            _staminaWait = staminaRegenDelay;
         }
 
-        // ── Sprint ──
-        bool isSprinting = KeyBindings.Held(GameAction.Sprint) && _controller.isGrounded && !_isCrouching;
+        // ── Sprint (limité par l'endurance) ──
+        bool wantsSprint = KeyBindings.Held(GameAction.Sprint) && _controller.isGrounded && !_isCrouching;
+        bool isSprinting = wantsSprint && !Exhausted && _stamina > 0f;
+        bool sprintMoving = isSprinting && new Vector2(_velocity.x, _velocity.z).magnitude > 1.5f;
+        if (sprintMoving)
+        {
+            _stamina -= dt;
+            _staminaWait = staminaRegenDelay;
+            if (_stamina <= 0f) { _stamina = 0f; Exhausted = true; }
+        }
+        else if ((_staminaWait -= dt) <= 0f)
+        {
+            _stamina = Mathf.Min(staminaMax, _stamina + staminaRegen * dt * (_isCrouching || _velocity.sqrMagnitude < 0.5f ? 1.5f : 1f));
+        }
+        if (Exhausted && _stamina >= staminaMax * exhaustedRecover) Exhausted = false;
         float targetSpeed = isSprinting ? sprintSpeed : walkSpeed;
         if (_isCrouching) targetSpeed *= crouchSpeedMultiplier;
         targetSpeed *= WaterVolume.PlayerSpeedMultiplier; // on avance moins vite dans l'eau
