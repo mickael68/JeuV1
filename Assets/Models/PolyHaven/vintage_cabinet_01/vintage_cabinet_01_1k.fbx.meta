@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: vintage_cabinet_01_b
+    second: {fileID: 2100000, guid: c0182757581f4d84184e32096748cb97, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: vintage_cabinet_01_glass
     second: {fileID: 2100000, guid: 4f0ce6b2bc0d21d4ca1e0e37103a5477, type: 2}
   materials:

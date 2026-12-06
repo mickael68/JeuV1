@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: small_plastic_torch
+    second: {fileID: 2100000, guid: a803ec3fa513c9b45a86323384c3e2cb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: small_plastic_torch_glass
     second: {fileID: 2100000, guid: 1319c5771bf891045996526c13e58f46, type: 2}
   materials:

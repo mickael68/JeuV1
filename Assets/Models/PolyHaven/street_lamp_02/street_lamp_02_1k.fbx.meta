@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: street_lamp_02_bulb
+    second: {fileID: 2100000, guid: d592466d797c30647b40c578d1f9dea7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: street_lamp_02_glass
     second: {fileID: 2100000, guid: 24b9506db83399848b467013a99aa8c1, type: 2}
   materials:

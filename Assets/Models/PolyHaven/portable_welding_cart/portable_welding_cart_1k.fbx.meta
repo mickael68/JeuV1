@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: portable_welding_cart
+    second: {fileID: 2100000, guid: 05acf468fc9fbe74695db639100cc2b2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: portable_welding_cart_glass
     second: {fileID: 2100000, guid: fa61b1d61f78e6f4892e8c1bf6a839b2, type: 2}
   materials:

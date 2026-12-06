@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: modular_electric_cables
+    second: {fileID: 2100000, guid: 0928a9208c89f7744bcc2343a6548439, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: modular_electric_cables_boxes
     second: {fileID: 2100000, guid: a51a5b15d381b6242864194412f2e316, type: 2}
   materials:

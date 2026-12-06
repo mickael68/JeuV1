@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: potted_plant_02_leaves
+    second: {fileID: 2100000, guid: 5332210eb3e48c845aa450a91f266c8c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: potted_plant_02_pot
     second: {fileID: 2100000, guid: ced8001a0fd020b43a714ef4556f684d, type: 2}
   materials:

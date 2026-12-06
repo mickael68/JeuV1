@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Lantern_01_brass
+    second: {fileID: 2100000, guid: 6a2237024cb884046b5d39fd0e05d140, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Lantern_01_glass
     second: {fileID: 2100000, guid: 096cb1c03048c40498645269863beff6, type: 2}
   materials:

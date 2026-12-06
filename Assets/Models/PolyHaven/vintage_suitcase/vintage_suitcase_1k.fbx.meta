@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: vintage_suitcase_01
+    second: {fileID: 2100000, guid: 6bf06f9b307eda84d9f5efdc56d480d7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: vintage_suitcase_02
     second: {fileID: 2100000, guid: 202ea22f176538b4aaf9a80ec526337e, type: 2}
   materials:

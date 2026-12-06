@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: chess_set_pieces_black
+    second: {fileID: 2100000, guid: b9b9d4262d0d5344e8bcf0c805568c56, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: chess_set_pieces_white
     second: {fileID: 2100000, guid: a2694ea66b8b9684a8c79c952f9300f6, type: 2}
   materials:

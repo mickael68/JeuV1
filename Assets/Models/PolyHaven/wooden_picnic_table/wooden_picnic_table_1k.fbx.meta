@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: wooden_picnic_table_bottom
+    second: {fileID: 2100000, guid: 07404844c5aee0445b2fc86d64f666ea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: wooden_picnic_table_table
     second: {fileID: 2100000, guid: 70320daad2c294a4d84dccd4703aa515, type: 2}
   materials:

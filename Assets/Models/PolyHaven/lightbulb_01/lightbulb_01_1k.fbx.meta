@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: lightbulb_01_base
     second: {fileID: 2100000, guid: e7f76f39231adb343a7276f089321f75, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lightbulb_01_glass
+    second: {fileID: 2100000, guid: 2ad0ee456e008db4a80b953d02e56d60, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: quiver_tree_01_leaf
+    second: {fileID: 2100000, guid: 67d76df637eb7f24a87acafc28412d97, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: quiver_tree_01_trunk
     second: {fileID: 2100000, guid: 1df7cd3926cd1034db1b7d204bcff608, type: 2}
   materials:

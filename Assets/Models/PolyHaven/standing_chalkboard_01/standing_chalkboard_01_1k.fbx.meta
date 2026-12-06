@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: standing_chalkboard_01_board
+    second: {fileID: 2100000, guid: 0f4cbaf7c3350054dbf18ba3f900dfad, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: standing_chalkboard_01_frame
     second: {fileID: 2100000, guid: 76bd60a35cde3e64299a07bc0d6cf7cd, type: 2}
   materials:

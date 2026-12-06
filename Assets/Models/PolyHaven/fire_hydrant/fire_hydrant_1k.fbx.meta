@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: fire_hydrant
     second: {fileID: 2100000, guid: 0cbd876fd4d65f94cbc6ef03fd42c9f6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fire_hydrant_aged
+    second: {fileID: 2100000, guid: ec2748709b6b8d94c80c9b3dd4aa7310, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

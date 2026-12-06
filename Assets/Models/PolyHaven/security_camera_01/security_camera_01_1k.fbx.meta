@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: security_camera_01
+    second: {fileID: 2100000, guid: 2a3c0c5cf987d3241b368cd4aa1110a1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: security_camera_01_glass
     second: {fileID: 2100000, guid: f284f7025b26ba64b9bc0e5277f6814e, type: 2}
   materials:

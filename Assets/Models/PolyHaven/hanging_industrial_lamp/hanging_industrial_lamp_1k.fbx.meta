@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: hanging_industrial_lamp
+    second: {fileID: 2100000, guid: 0253a6f0137f40143a3b0548817303d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: hanging_industrial_lamp_glass
     second: {fileID: 2100000, guid: 3b4f81e1be85e8b4587d3a0093c39c49, type: 2}
   materials:

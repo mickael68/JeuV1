@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: vintage_radio_transceiver
+    second: {fileID: 2100000, guid: 19f606fe96e3efd4f9f5904010289a15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: vintage_radio_transceiver_accessories
     second: {fileID: 2100000, guid: 0908bd0c4df1a4f45942b7a3d351037a, type: 2}
   materials:

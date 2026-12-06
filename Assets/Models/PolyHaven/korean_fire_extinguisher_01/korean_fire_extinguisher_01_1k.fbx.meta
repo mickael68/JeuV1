@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: korean_fire_extinguisher_01_glass
+    second: {fileID: 2100000, guid: 29683d9bf80ebcd44b88a273408b44a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: korean_fire_extinguisher_01_paper
     second: {fileID: 2100000, guid: 3662b735720b2f444bd4f5dfcf6da346, type: 2}
   materials:

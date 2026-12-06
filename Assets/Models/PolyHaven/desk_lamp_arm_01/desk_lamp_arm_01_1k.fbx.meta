@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: desk_lamp_arm_01
     second: {fileID: 2100000, guid: b363c86c4bbe904449dafda6fdab0720, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: desk_lamp_arm_01_light
+    second: {fileID: 2100000, guid: 5ae5191a4c6163c42ba5a2b5d1b3cb94, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: alarm_clock_01
+    second: {fileID: 2100000, guid: 27d530ccd4a51d44e85a0470010ba7b1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: alarm_clock_01_glass
     second: {fileID: 2100000, guid: 6ce7d41117e7c7d4eb98ec5638c931d9, type: 2}
   materials:

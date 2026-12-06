@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: classic_laptop
+    second: {fileID: 2100000, guid: b32de84b07c685947bd152a68e98775f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: classic_laptop_screen
     second: {fileID: 2100000, guid: ba569bcfc859569498e55c72cbb64def, type: 2}
   materials:

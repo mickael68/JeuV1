@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: old_military_compressor
+    second: {fileID: 2100000, guid: e7780f95aaef51546b573f6d330ea6a7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: old_military_compressor_glass
     second: {fileID: 2100000, guid: f742f9597b556e445b23b687aca8e84b, type: 2}
   materials:

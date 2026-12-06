@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: book_encyclopedia_set_01_cover
+    second: {fileID: 2100000, guid: bda97b7698d1ae6468a7d10a9db9e5f8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: book_encyclopedia_set_01_paper
     second: {fileID: 2100000, guid: 02e57dd24bacb5644a1557d4161151a1, type: 2}
   materials:

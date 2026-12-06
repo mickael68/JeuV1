@@ -9,6 +9,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: vintage_pocket_watch
     second: {fileID: 2100000, guid: 1d5282e4e3bbda347b313416d9be3566, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_pocket_watch_glass
+    second: {fileID: 2100000, guid: ee4654b560c576d4182169bbc1910e75, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_pocket_watch_hands
+    second: {fileID: 2100000, guid: bf2032a3fe412774ebec3af00890ec8a, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

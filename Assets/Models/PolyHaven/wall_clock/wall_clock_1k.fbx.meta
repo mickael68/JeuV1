@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: wall_clock
+    second: {fileID: 2100000, guid: 1cbea286183da9c4a8d13ea7a7525969, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: wall_clock_glass
     second: {fileID: 2100000, guid: 6e506a88f4903dd45a73959db9b154a1, type: 2}
   materials:

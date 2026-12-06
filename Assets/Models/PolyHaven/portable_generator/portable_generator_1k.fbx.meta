@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: portable_generator
+    second: {fileID: 2100000, guid: 1c0146dd30d0eb64db4947032cf0e48f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: portable_generator_glass
     second: {fileID: 2100000, guid: 9674bdb1c54ce1046ac29a01db020f52, type: 2}
   materials:

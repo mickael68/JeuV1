@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: metal_trash_can
+    second: {fileID: 2100000, guid: deffdabf1d4a2cf4680f8c0fec58ae91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: metal_trash_can_rust
     second: {fileID: 2100000, guid: 24a968a8e6a95964bb5e4c675bcf18fc, type: 2}
   materials:

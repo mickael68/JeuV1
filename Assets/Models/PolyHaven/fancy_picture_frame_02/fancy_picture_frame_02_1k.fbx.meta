@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: fancy_picture_frame_02
     second: {fileID: 2100000, guid: 85d1ec7a94a125545bf57efcb22392f4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fancy_picture_frame_02_canvas
+    second: {fileID: 2100000, guid: a611047edd8c2f34b92860003d8eddce, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

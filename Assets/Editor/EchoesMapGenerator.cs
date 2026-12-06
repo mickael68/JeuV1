@@ -260,6 +260,7 @@ public static partial class EchoesMapGenerator
 
             BuildElevator(root);
             BuildVentMaze(root); // labyrinthe rampant -2 -> -3 (remplace l'ancien tunnel)
+            SpinWebs(root);      // toiles d'araignée : 0, -1, -2 et conduit
             BuildActors(root);
             EnsureSunPlayerAndSystems();
             SetupSky();

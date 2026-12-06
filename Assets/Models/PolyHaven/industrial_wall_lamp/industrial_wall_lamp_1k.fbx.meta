@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: industrial_wall_lamp
+    second: {fileID: 2100000, guid: 109da06af7574ee41a135d0ff46620cb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: industrial_wall_lamp_glass
     second: {fileID: 2100000, guid: 0e311835b373aae4487d0753a2d5e440, type: 2}
   materials:

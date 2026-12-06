@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: vintage_video_camera
     second: {fileID: 2100000, guid: a957713ee3f53804a8d4742efb1485a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: vintage_video_camera_glass
+    second: {fileID: 2100000, guid: cce7695056fa51348b0e07ba8733ba0c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

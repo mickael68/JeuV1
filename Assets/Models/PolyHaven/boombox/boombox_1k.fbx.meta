@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: boombox
+    second: {fileID: 2100000, guid: e853d51c43f581c49a49722fdee9d007, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: boombox_speakers
     second: {fileID: 2100000, guid: d7e7b91021721af4eb6c4c0de5fc47ea, type: 2}
   materials:

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: modular_pipes_metal
+    second: {fileID: 2100000, guid: 8aebf1ffb3b184b44a66ddf2b3a6baac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: modular_pipes_pvc
     second: {fileID: 2100000, guid: 2946a1fd61a8b6e4a961135b7d864780, type: 2}
   materials:

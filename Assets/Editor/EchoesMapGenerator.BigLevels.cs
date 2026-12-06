@@ -772,6 +772,9 @@ public static partial class EchoesMapGenerator
         mat.SetTexture("_BaseMap", tex);
         mat.SetColor("_BaseColor", Color.white);
         mat.SetFloat("_Smoothness", 0f);
+        // Sinon URP garde les reflets même là où la texture est transparente : la marque devient une vitre grise
+        mat.SetFloat("_BlendModePreserveSpecular", 0f); mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        mat.SetFloat("_SpecularHighlights", 0f); mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
         mat.SetFloat("_EnvironmentReflections", 0f); mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
         mat.SetFloat("_SpecularHighlights", 0f); mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
         // Transparent (bords poudreux, brume de la bombe)
