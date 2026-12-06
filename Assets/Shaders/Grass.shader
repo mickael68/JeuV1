@@ -1,6 +1,8 @@
 // Herbe : touffes de brins générées (GrassField), dessinées en instanciation.
 // Couleur de la base à la pointe, variation par touffe, vent, brins qui s'écartent au passage du joueur.
 // Double face, ne projette pas d'ombre (trop coûteux) mais en reçoit.
+// Fleurs : même shader, le maillage marque tige / pétales / cœur dans uv1.x (0 / 1 / 2) ;
+// la couleur des pétales est tirée au hasard par fleur parmi quatre teintes.
 Shader "TheEchoesBelow/Grass"
 {
     Properties
@@ -16,6 +18,11 @@ Shader "TheEchoesBelow/Grass"
         _PushStrength ("Écartement au passage", Range(0, 1)) = 0.6
         _Smoothness ("Brillance", Range(0, 1)) = 0.15
         _Translucency ("Transluminescence", Range(0, 1)) = 0.35
+        _PetalA ("Pétales 1", Color) = (0.9, 0.85, 0.8, 1)
+        _PetalB ("Pétales 2", Color) = (0.95, 0.8, 0.15, 1)
+        _PetalC ("Pétales 3", Color) = (0.6, 0.3, 0.75, 1)
+        _PetalD ("Pétales 4", Color) = (0.85, 0.15, 0.15, 1)
+        _CenterColor ("Cœur des fleurs", Color) = (0.95, 0.7, 0.1, 1)
     }
 
     SubShader
@@ -25,7 +32,7 @@ Shader "TheEchoesBelow/Grass"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _TipColor, _DryColor;
+            half4 _BaseColor, _TipColor, _DryColor, _PetalA, _PetalB, _PetalC, _PetalD, _CenterColor;
             float4 _WindDir;
             float _DryAmount, _WindStrength, _WindSpeed, _WindScale, _PushStrength, _Smoothness, _Translucency;
         CBUFFER_END
@@ -87,6 +94,7 @@ Shader "TheEchoesBelow/Grass"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;      // y : hauteur dans le brin
+                float2 uv1 : TEXCOORD1;     // x : 0 tige, 1 pétale, 2 cœur (fleurs)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             struct Varyings
@@ -96,6 +104,7 @@ Shader "TheEchoesBelow/Grass"
                 float3 normalWS   : TEXCOORD1;
                 float3 tint       : TEXCOORD2;  // x : hauteur, y : sec, z : clair/sombre
                 half fogFactor    : TEXCOORD3;
+                float2 part       : TEXCOORD4;  // x : partie de la fleur, y : teinte tirée
             };
 
             Varyings Vert(Attributes v)
@@ -111,6 +120,7 @@ Shader "TheEchoesBelow/Grass"
                 float patch = GrassHash(floor(root.xz / 3.0));            // plaques plus sèches
                 o.tint = float3(v.uv.y, saturate((r * 0.6 + patch * 0.6) - (1 - _DryAmount)), GrassHash(root.zx + 7.3));
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
+                o.part = float2(v.uv1.x, GrassHash(root.xz * 1.37 + 3.1));
                 return o;
             }
 
@@ -119,6 +129,14 @@ Shader "TheEchoesBelow/Grass"
                 float h = i.tint.x;
                 half3 tip = lerp(_TipColor.rgb, _DryColor.rgb, i.tint.y);
                 half3 albedo = lerp(_BaseColor.rgb, tip, smoothstep(0.0, 1.0, h)) * lerp(0.8, 1.15, i.tint.z);
+                bool bloom = i.part.x > 0.5;
+                if (bloom)
+                {
+                    float k = i.part.y;
+                    half3 petal = k < 0.25 ? _PetalA.rgb : k < 0.5 ? _PetalB.rgb : k < 0.75 ? _PetalC.rgb : _PetalD.rgb;
+                    albedo = (i.part.x > 1.5 ? _CenterColor.rgb : petal) * lerp(0.85, 1.1, i.tint.z);
+                    h = 1;
+                }
 
                 // Même éclairage des deux faces (sinon le revers des brins, tourné vers l'ombre, sort noir),
                 // normale surtout vers le haut : la pelouse s'éclaire comme un tapis
@@ -129,7 +147,7 @@ Shader "TheEchoesBelow/Grass"
                 s.albedo = albedo;
                 s.alpha = 1;
                 s.smoothness = _Smoothness * h;
-                s.occlusion = lerp(0.6, 1.0, h);                          // le pied des touffes reste dans l'ombre
+                s.occlusion = bloom ? 1.0 : lerp(0.6, 1.0, h);                          // le pied des touffes reste dans l'ombre
                 s.normalTS = half3(0, 0, 1);
 
                 InputData d = (InputData)0;

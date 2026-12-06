@@ -70,8 +70,10 @@ public static partial class EchoesMapGenerator
 
         // 2) Bancs, lampadaires, poubelles le long de la boucle (côté extérieur)
         int benches = 0;
+        var benchPos = new List<Vector3>();
         void BenchAt(Vector3 p, float yaw)
         {
+            benchPos.Add(p);
             var b = Piece(P, MP("Chairs", "Chair40", "Chair39"), KGraveyard + "bench", p, yaw, F(1.7f, 0.9f, 0.65f, yaw), Mat("Exterieur_Allee", Color.white));
             if (b != null) { AddSeat(b, 0.45f, yaw, Vector3.zero, "S'asseoir sur le banc"); benches++; }
         }
@@ -98,8 +100,14 @@ public static partial class EchoesMapGenerator
             StreetLamp(P, new Vector3(LoopX0 + PathW / 2 + 0.6f, gy, z));
             if (Mathf.Abs(z - ExitZ) > 3f) StreetLamp(P, new Vector3(LoopX1 - PathW / 2 - 0.6f, gy, z));
         }
-        foreach (var p in new[] { new Vector3(LoopX0 + 3f, 0f, LoopZ0 - o), new Vector3(LoopX1 - 3f, 0f, LoopZ1 + o), new Vector3(LoopX1 + o, 0f, LoopZ0 + 4f) })
-            Model(P, KFurniture + "trashcan", new Vector3(p.x, gy, p.z), 0f, new Vector3(0.45f, 0.8f, 0.45f), curb);
+        // Poubelles : jamais sur un banc (on la décale le long de l'allée jusqu'à être à côté)
+        foreach (var (p, along) in new[] { (new Vector3(LoopX0 + 3f, 0f, LoopZ0 - o), Vector3.right), (new Vector3(LoopX1 - 3f, 0f, LoopZ1 + o), Vector3.left),
+                                           (new Vector3(LoopX1 + o, 0f, LoopZ0 + 4f), Vector3.forward) })
+        {
+            var q = new Vector3(p.x, gy, p.z);
+            for (int k = 0; k < 6 && benchPos.Exists(b => (b - q).sqrMagnitude < 1.5f * 1.5f); k++) q += along * 0.8f;
+            Model(P, KFurniture + "trashcan", q, 0f, new Vector3(0.45f, 0.8f, 0.45f), curb);
+        }
 
         // 3) Mini-lac, 4) pique-nique
         BuildLake(root, P, gy);

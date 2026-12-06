@@ -243,6 +243,7 @@ public static partial class EchoesMapGenerator
         PlantGrass(ext, "Herbe", Rect.MinMaxRect(-GroundX, GroundZ0, GroundX, GroundZ1), gy, Mat("Exterieur_Herbe", Color.white),
             GrassMat("Herbe_Touffes", new Color(0.08f, 0.12f, 0.05f), new Color(0.32f, 0.42f, 0.17f), new Color(0.45f, 0.4f, 0.22f), 0.22f, 0.12f),
             0.45f, 3, 0.26f);
+        PlantFlowers(ext, gy, Mat("Exterieur_Herbe", Color.white));
 
         // 7) Décor lointain : collines boisées, petite ville
         BuildBackdrop(X);

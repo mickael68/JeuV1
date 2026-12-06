@@ -19,6 +19,7 @@ public class GrassField : MonoBehaviour
 
     [Header("Touffes")]
     public Material material;
+    public bool flowers;                    // fleurs (tige, feuilles, corolle) au lieu de touffes d'herbe
     public int clumpsPerCell = 2;
     public float bladeHeight = 0.32f;
     public float heightVariation = 0.45f;   // ± en fraction
@@ -51,7 +52,8 @@ public class GrassField : MonoBehaviour
     void Build()
     {
         _chunks.Clear();
-        if (_mesh == null) _mesh = BuildClumpMesh();
+        if (_mesh != null && _mesh.name != (flowers ? "Fleur" : "Touffe_Herbe")) { DestroyImmediate(_mesh); _mesh = null; }
+        if (_mesh == null) _mesh = flowers ? BuildFlowerMesh() : BuildClumpMesh();
         if (heights == null || heights.Length != nx * nz || material == null) return;
 
         var rng = new System.Random(seed);
@@ -123,6 +125,62 @@ public class GrassField : MonoBehaviour
         }
     }
 
+    /// Une fleur, hauteur 1 : tige courbe, deux feuilles, six pétales en coupe et un cœur (uv1.x : 0 tige, 1 pétale, 2 cœur).
+    /// x et z en mètres, y relatif (mis à l'échelle de la hauteur de la fleur).
+    static Mesh BuildFlowerMesh()
+    {
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var uv1 = new List<Vector2>(); var t = new List<int>();
+        void Blade(Vector3 a, Vector3 dir, float lean, float len, float width, float h0)
+        {
+            var side = new Vector3(-dir.z, 0f, dir.x);
+            int i0 = v.Count; const int segs = 3;
+            for (int s = 0; s <= segs; s++)
+            {
+                float h = s / (float)segs;
+                var c = a + dir * (lean * h * h) + Vector3.up * (len * h);
+                float w = width * (s == segs ? 0f : 1f - h * 0.6f);
+                v.Add(c - side * w); v.Add(c + side * w);
+                var nn = (dir + Vector3.up * 0.4f).normalized; n.Add(nn); n.Add(nn);
+                float hh = h0 + len * h;
+                uv.Add(new Vector2(0f, hh)); uv.Add(new Vector2(1f, hh));
+                uv1.Add(Vector2.zero); uv1.Add(Vector2.zero);
+            }
+            for (int s = 0; s < segs; s++)
+            {
+                int q = i0 + s * 2;
+                t.Add(q); t.Add(q + 2); t.Add(q + 1); t.Add(q + 1); t.Add(q + 2); t.Add(q + 3);
+            }
+        }
+        var lean = new Vector3(1f, 0f, 0.3f).normalized;
+        Blade(Vector3.zero, lean, 0.03f, 1f, 0.0035f, 0f);                                  // tige
+        Blade(Vector3.zero, new Vector3(0.7f, 0f, -0.7f), 0.06f, 0.3f, 0.01f, 0f);          // feuilles
+        Blade(Vector3.zero, new Vector3(-0.8f, 0f, 0.5f), 0.05f, 0.24f, 0.009f, 0f);
+        var top = lean * 0.03f + Vector3.up;
+        const int petals = 6; const float rad = 0.032f, cup = 0.045f;
+        for (int k = 0; k < petals; k++)
+        {
+            float a = k * Mathf.PI * 2f / petals;
+            var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var sd = new Vector3(-d.z, 0f, d.x);
+            int i0 = v.Count;
+            v.Add(top); v.Add(top + d * rad * 0.5f + sd * rad * 0.32f + Vector3.up * cup * 0.4f);
+            v.Add(top + d * rad + Vector3.up * cup); v.Add(top + d * rad * 0.5f - sd * rad * 0.32f + Vector3.up * cup * 0.4f);
+            for (int j = 0; j < 4; j++) { n.Add(Vector3.up); uv.Add(new Vector2(0.5f, 1f)); uv1.Add(new Vector2(1f, 0f)); }
+            t.Add(i0); t.Add(i0 + 1); t.Add(i0 + 2); t.Add(i0); t.Add(i0 + 2); t.Add(i0 + 3);
+        }
+        int c0 = v.Count; var cTop = top + Vector3.up * 0.025f;
+        v.Add(cTop); n.Add(Vector3.up); uv.Add(new Vector2(0.5f, 1f)); uv1.Add(new Vector2(2f, 0f));
+        for (int k = 0; k < 6; k++)
+        {
+            float a = k * Mathf.PI / 3f;
+            v.Add(cTop + new Vector3(Mathf.Cos(a), -0.15f, Mathf.Sin(a)) * 0.011f); n.Add(Vector3.up); uv.Add(new Vector2(0.5f, 1f)); uv1.Add(new Vector2(2f, 0f));
+        }
+        for (int k = 0; k < 6; k++) { t.Add(c0); t.Add(c0 + 1 + (k + 1) % 6); t.Add(c0 + 1 + k); }
+        var m = new Mesh { name = "Fleur", hideFlags = HideFlags.DontSave };
+        m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetUVs(1, uv1); m.SetTriangles(t, 0);
+        m.RecalculateBounds();
+        return m;
+    }
+
     /// Une touffe : 12 brins effilés et courbés, hauteur 1 (mise à l'échelle par touffe). uv.y = hauteur dans le brin.
     static Mesh BuildClumpMesh()
     {
@@ -166,6 +224,7 @@ public class GrassField : MonoBehaviour
         }
         var m = new Mesh { name = "Touffe_Herbe", hideFlags = HideFlags.DontSave };
         m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.SetUVs(1, new List<Vector2>(new Vector2[v.Count]));   // uv1 = 0 : brins (sans ce canal, le GPU relit uv0 et colore l'herbe en pétales)
         m.RecalculateBounds();
         return m;
     }
