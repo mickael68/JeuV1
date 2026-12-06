@@ -1,6 +1,7 @@
 // Niveau -8,5 : les drains, sous le bunker et le laboratoire. Le passage direct bunker → labo est condamné
 // (porte ronde soudée côté labo) : on descend par une trappe des Réservoirs du bunker dans le collecteur des eaux
-// du labo. La station de pompage (badge du labo + courant) vide le secteur noyé et relève la vanne ; au bout du
+// du labo. Un éboulement coupe le collecteur : on le contourne par une galerie de service au sud (local de
+// maintenance). La station de pompage (badge du labo + courant) vide le secteur noyé et relève la vanne ; au bout du
 // collecteur, un trou dans le béton ouvre sur le boyau creusé à la main par le sujet 7, qui remonte jusqu'à la
 // brèche du mur sud de la quarantaine du laboratoire.
 
@@ -24,13 +25,18 @@ public static partial class EchoesMapGenerator
         "##EEEE###PPPPP########",
         "##EEEE###PPPPP########",
         "##....................",
-        "################BBBBB#",
-        "################BBBBB#",
+        "###.##########.#BBBBB#",
+        "###.##########.#BBBBB#",
+        "###.##MMMMM###.#######",
+        "###.##MMMMM###.#######",
+        "###.##MMMMM###.#######",
+        "###............#######",
     };
+    const float DrainCollapseX = 45.5f;            // éboulement qui coupe le collecteur (colonne 6) : détour par le sud
 
     static readonly Dictionary<char, string> DrainNames = new Dictionary<char, string>
     {
-        ['E'] = "Regard d'accès", ['P'] = "Station de pompage", ['B'] = "Bassin de décantation",
+        ['E'] = "Regard d'accès", ['P'] = "Station de pompage", ['B'] = "Bassin de décantation", ['M'] = "Local de maintenance",
     };
 
     static void BuildDrains(LevelDef L8)
@@ -66,6 +72,8 @@ public static partial class EchoesMapGenerator
         DrainShaft(D, root, rust, metal);
         DrainCollector(D, rooms, metal, rust);
         DrainEscapeTunnel(D, root);
+        DrainCollapse(D, mw);
+        DrainBypass(D, p, rooms, metal, rust);
 
         // Zone d'étage (deux volumes : les drains, et le boyau qui remonte vers le labo)
         var spawn = new GameObject("Arrivee_-8.5").transform;
@@ -149,8 +157,11 @@ public static partial class EchoesMapGenerator
         // Tuyaux sous le plafond, sur toute la longueur ; quelques fuites
         Pipe(D.props, new Vector3((xW + xE) * 0.5f, y1 - 0.3f, zN - 0.35f), Vector3.right, xE - xW, 0.16f, pipeMat, PipeStyle.Metal);
         Pipe(D.props, new Vector3((xW + xE) * 0.5f, y1 - 0.55f, zN - 0.3f), Vector3.right, xE - xW, 0.07f, metal, PipeStyle.Metal);
-        Pipe(D.props, new Vector3((xW + xE) * 0.5f, y0 + 0.35f, zS + 0.35f), Vector3.right, xE - xW, 0.22f, pipeMat, PipeStyle.Metal);
-        foreach (var x in new[] { 41f, 58f, 79f, 88f }) Leak(D, D.props, new Vector3(x, y0, DrainCorrZ + Rand(-0.6f, 0.6f)));
+        // Tuyau au sol interrompu devant les deux entrées de la galerie de service (colonnes 3 et 14 du plan)
+        float g1 = DrainX0 + 3 * PlanCell, g2 = DrainX0 + 14 * PlanCell;
+        foreach (var (a, c) in new[] { (xW, g1 - 0.1f), (g1 + PlanCell + 0.1f, g2 - 0.1f), (g2 + PlanCell + 0.1f, xE) })
+            Pipe(D.props, new Vector3((a + c) * 0.5f, y0 + 0.35f, zS + 0.35f), Vector3.right, c - a, 0.22f, pipeMat, PipeStyle.Metal);
+        foreach (var x in new[] { 40f, 58f, 79f, 88f }) Leak(D, D.props, new Vector3(x, y0, DrainCorrZ + Rand(-0.6f, 0.6f)));
         BrokenPipe(D, D.props, new Vector3(50f, y0, DrainCorrZ + 0.6f), pipeMat);
 
         // Eau : jusqu'aux chevilles à l'ouest de la vanne ; à l'est, le secteur noyé (1,5 m) que les pompes vident
@@ -198,7 +209,7 @@ public static partial class EchoesMapGenerator
         NonStatic(gate.gameObject);
         foreach (var s in new[] { -1f, 1f })
             Cube(D.props, "Vanne_Glissiere", new Vector3(DrainGateX, y0 + DrainH * 0.5f, DrainCorrZ + s * 1.43f), new Vector3(0.3f, DrainH, 0.1f), Quaternion.identity, iron, true, _layerWalls);
-        Plaque(D, "SECTEUR NOYÉ — POMPES À L'ARRÊT", new Vector3(DrainGateX - 1.6f, y0 + 2.2f, zN - Wall * 0.5f - 0.02f), Vector3.back);
+        Plaque(D, "SECTEUR NOYÉ — POMPES À L'ARRÊT", new Vector3(DrainGateX - 2.7f, y0 + 2.2f, zN - Wall * 0.5f - 0.02f), Vector3.back);
         Puddle(D.props, new Vector3(DrainGateX - 0.8f, y0 + 0.2f, DrainCorrZ), 1.0f);
         WaterSound(D.props, new Vector3(DrainGateX - 0.3f, y0 + 0.5f, DrainCorrZ), SndDrip, 0.5f, 10f, D.number);
 
@@ -293,6 +304,109 @@ public static partial class EchoesMapGenerator
         Scratches(D.props, new Vector3(xEnd - 0.01f, y0 + 0.7f, DrainCorrZ - 1.0f), Vector3.left, 5, 0.4f);
         CaveView(D, "Vue_Drains_Collecteur", new Vector3(xW + 2f, y0, DrainCorrZ + 0.8f), new Vector3(DrainGateX, y0 + 1.2f, DrainCorrZ));
         CaveView(D, "Vue_Drains_Trou", new Vector3(xEnd - 5f, y0, DrainCorrZ - 0.6f), new Vector3(xEnd, y0 + 0.9f, DrainCorrZ));
+    }
+
+    // ───────────────────────── Éboulement et galerie de contournement ─────────────────────────
+
+    /// Le plafond du collecteur s'est effondré : dalle tombée en biais, ferraillage, blocs de béton. Infranchissable
+    /// (un mur invisible tient le tas) : on passe par la galerie de service qui descend au sud.
+    static void DrainCollapse(LevelDef D, Material mw)
+    {
+        float y0 = DrainY, y1 = DrainY + DrainH, x = DrainCollapseX, zc = DrainCorrZ;
+        var root = Child(D.props, "Eboulement_Collecteur");
+        var conc = Mat("Drain_Mur", D.wall);
+        var rebar = Mat("Fer_Beton", new Color(0.24f, 0.16f, 0.1f), 0.3f);
+        // Dalle de plafond tombée, appuyée contre le tas
+        Cube(root, "Dalle_Tombee", new Vector3(x - 0.2f, y0 + 1.2f, zc - 0.1f), new Vector3(2.4f, 0.28f, 3.2f), Quaternion.Euler(4f, 6f, 38f), conc, false, -1);
+        Cube(root, "Dalle_Tombee", new Vector3(x + 1.1f, y0 + 0.9f, zc + 0.6f), new Vector3(1.6f, 0.25f, 1.7f), Quaternion.Euler(-14f, 25f, -30f), conc, false, -1);
+        // Trou au plafond (bord déchiqueté), d'où pend le ferraillage
+        Cube(root, "Plafond_Trou", new Vector3(x, y1 - 0.01f, zc), new Vector3(2.2f, 0.02f, 2.4f), Quaternion.identity, Mat("Ombre_Trou", new Color(0.01f, 0.01f, 0.01f), 0f), false, -1);
+        for (int k = 0; k < 9; k++)
+        {
+            var top = new Vector3(x + Rand(-1f, 1f), y1 - 0.02f, zc + Rand(-1.1f, 1.1f));
+            float len = Rand(0.6f, 1.8f);
+            var tilt = Quaternion.Euler(Rand(-35f, 35f), 0f, Rand(-35f, 35f));
+            Cylinder(root, "Fer_A_Beton", top + tilt * Vector3.down * (len * 0.5f), 0.012f, len, tilt, rebar, false);
+        }
+        // Tas de blocs, du sol jusqu'à mi-hauteur
+        for (int k = 0; k < 26; k++)
+        {
+            float u = Rand(-1.4f, 1.4f), w = Rand(-1.35f, 1.35f);
+            float hgt = Mathf.Max(0.05f, 1.6f - Mathf.Abs(u) * 0.9f + Rand(-0.3f, 0.2f));
+            float sz = Rand(0.25f, 0.75f);
+            Cube(root, "Bloc_Beton", new Vector3(x + u, y0 + Rand(0f, hgt), zc + w), new Vector3(sz, sz * Rand(0.4f, 0.8f), sz * Rand(0.7f, 1.3f)),
+                Quaternion.Euler(Rand(-30f, 30f), Rand(0f, 360f), Rand(-30f, 30f)), conc, false, -1);
+        }
+        for (int k = 0; k < 14; k++)
+        {
+            var at = new Vector3(x + Rand(-2.6f, 2.6f), y0 + 0.05f, zc + Rand(-1.3f, 1.3f));
+            float sz = Rand(0.08f, 0.22f);
+            Cube(root, "Gravat_Beton", at, new Vector3(sz, sz * 0.6f, sz), Quaternion.Euler(Rand(-20f, 20f), Rand(0f, 360f), Rand(-20f, 20f)), conc, false, -1);
+        }
+        CaveProp(D, "rock_07", new Vector3(x - 1.3f, y0, zc - 0.8f), Rand(0f, 360f), new Vector3(0.9f, 0.6f, 0.9f));
+        CaveProp(D, "rock_07", new Vector3(x + 1.4f, y0, zc + 0.9f), Rand(0f, 360f), new Vector3(0.7f, 0.5f, 0.7f));
+        // Mur invisible qui tient le tas
+        var block = Cube(root, "Eboulement_Collision", new Vector3(x, y0 + DrainH * 0.5f, zc), new Vector3(2.4f, DrainH, 3f), Quaternion.identity, conc, true, _layerWalls);
+        block.GetComponent<Renderer>().enabled = false;
+        // Poussière qui tombe encore, une lampe de chantier posée au pied
+        Leak(D, root, new Vector3(x - 1.9f, y0, zc + 0.9f));
+        Plaque(D, "DANGER — EFFONDREMENT", new Vector3(x - 3.2f, y0 + 1.9f, zc + 1.5f - Wall * 0.5f - 0.02f), Vector3.back);
+        Stripes(D, new Vector3(x - 2.5f, y0, zc), Vector3.forward, 2.8f);
+        CaveView(D, "Vue_Drains_Eboulement", new Vector3(x - 6.5f, y0, zc - 0.5f), new Vector3(x, y0 + 1.1f, zc));
+        Marker(D, "Eboulement (detour par le sud)", new Vector3(x - 2.5f, y0, zc), Color.red);
+    }
+
+    /// Galerie de service au sud du collecteur : deux puits de liaison, une longue galerie basse avec des tuyaux,
+    /// et le local de maintenance des égoutiers (établi, casiers, lit de camp, la note d'un ouvrier).
+    static void DrainBypass(LevelDef D, Plan p, Dictionary<char, PRoom> rooms, Material metal, Material rust)
+    {
+        float y0 = DrainY, y1 = DrainY + DrainH;
+        var pipeMat = Mat("Tuyau_Rouille", new Color(0.3f, 0.22f, 0.17f), 0.35f);
+        float xW = p.X(3) + 1.5f, xE = p.X(14) + 1.5f, zS = p.Z(9) - 1.5f, zN = p.Z(4);
+        // Tuyaux le long des galeries (descente ouest, galerie sud, remontée est)
+        Pipe(D.props, new Vector3(xW + 1.15f, y1 - 0.35f, (zN + zS) * 0.5f), Vector3.forward, zN - zS, 0.12f, pipeMat, PipeStyle.Metal);
+        Pipe(D.props, new Vector3((xW + xE) * 0.5f, y1 - 0.35f, zS - 1.15f), Vector3.right, xE - xW, 0.16f, pipeMat, PipeStyle.Metal);
+        Pipe(D.props, new Vector3((xW + xE) * 0.5f, y0 + 0.3f, zS - 1.2f), Vector3.right, xE - xW, 0.1f, metal, PipeStyle.Metal);
+        Pipe(D.props, new Vector3(xE - 1.15f, y1 - 0.35f, (zN + zS) * 0.5f), Vector3.forward, zN - zS, 0.12f, pipeMat, PipeStyle.Metal);
+        foreach (var z in new[] { -93f, -99f }) Puddle(D.props, new Vector3(xW + Rand(-0.4f, 0.4f), y0 + 0.01f, z), Rand(0.6f, 1.0f));
+        Puddle(D.props, new Vector3(52f, y0 + 0.01f, zS + Rand(-0.5f, 0.5f)), 1.2f);
+        Leak(D, D.props, new Vector3(xE + 0.3f, y0, -96f));
+        WaterSound(D.props, new Vector3(56f, y0 + 2f, zS), SndDrip, 0.4f, 9f, D.number);
+        CaveProp(D, "Barrel_01", new Vector3(xW - 0.9f, y0, p.Z(9) - 0.5f), Rand(0f, 360f), new Vector3(0.6f, 0.9f, 0.6f), true);
+        CaveProp(D, "wooden_crate_01", new Vector3(xE + 0.8f, y0, p.Z(9) - 0.6f), Rand(0f, 360f), new Vector3(0.8f, 0.7f, 0.8f), true);
+        CaveProp(D, "cardboard_box_01", new Vector3(64f, y0, zS - 1.0f), Rand(0f, 360f), new Vector3(0.55f, 0.4f, 0.55f), true);
+        Plaque(D, "GALERIE DE SERVICE", new Vector3(p.X(4) + 1.6f, y0 + 2.3f, p.Z(4) + Wall * 0.5f + 0.02f), Vector3.forward);   // à côté de l'ouverture, pas au-dessus du vide
+        Scratches(D.props, new Vector3(p.X(14) + Wall * 0.5f + 0.01f, y0 + 1.2f, -94f), Vector3.right, 5, 0.45f);
+        CaveView(D, "Vue_Drains_Galerie", new Vector3(xW + 1f, y0, zS), new Vector3(xE, y0 + 1.1f, zS));
+
+        if (!rooms.TryGetValue('M', out var mr)) return;
+        var R = mr.r; float yy = mr.y;
+        if (mr.door != null) mr.door.displayName = "la porte du local de maintenance";
+        // Établi et outils contre le mur nord
+        CaveProp(D, "portable_welding_cart", new Vector3(R.xMin + 1.2f, yy, R.yMax - 0.7f), 180f, new Vector3(0.9f, 1.1f, 0.7f), true);
+        var bench = Cube(D.props, "Etabli", new Vector3(R.center.x, yy + 0.45f, R.yMax - 0.5f), new Vector3(2.4f, 0.9f, 0.75f), Quaternion.identity, Mat("Bois_Etabli", new Color(0.36f, 0.27f, 0.18f), 0.25f), true, _layerFurniture);
+        Cube(D.props, "Etabli_Panneau", new Vector3(R.center.x, yy + 1.55f, R.yMax - Wall * 0.5f - 0.03f), new Vector3(2.4f, 1.1f, 0.04f), Quaternion.identity, Mat("Panneau_Outils", new Color(0.5f, 0.42f, 0.3f), 0.2f), false, -1);
+        for (int k = 0; k < 6; k++)
+            Cube(D.props, "Outil", new Vector3(R.center.x - 1f + k * 0.4f, yy + 1.5f + Rand(-0.2f, 0.25f), R.yMax - Wall * 0.5f - 0.07f), new Vector3(0.05f, Rand(0.25f, 0.45f), 0.03f), Quaternion.Euler(0f, 0f, Rand(-15f, 15f)), metal, false, -1);
+        CaveProp(D, "tire_pump", new Vector3(R.center.x + 0.7f, yy + 0.9f, R.yMax - 0.5f), Rand(0f, 360f), new Vector3(0.25f, 0.5f, 0.25f));
+        CaveProp(D, "Lantern_01", new Vector3(R.center.x - 0.8f, yy + 0.9f, R.yMax - 0.45f), Rand(0f, 360f), new Vector3(0.22f, 0.38f, 0.22f));
+        CaveProp(D, "folding_wooden_stool", new Vector3(R.center.x - 0.2f, yy, R.yMax - 1.3f), Rand(0f, 360f), new Vector3(0.4f, 0.5f, 0.4f), true);
+        // Étagères et casiers contre le mur ouest
+        CaveProp(D, "steel_frame_shelves_01", new Vector3(R.xMin + 0.45f, yy, R.center.y + 1f), 270f, new Vector3(0.6f, 2.0f, 1.6f), true);
+        CaveProp(D, "vintage_cabinet_01", new Vector3(R.xMin + 0.4f, yy, R.center.y - 1.4f), 90f, new Vector3(0.6f, 1.7f, 1.0f), true);
+        // Lit de camp et caisse-chevet contre le mur est : quelqu'un a dormi ici
+        CaveProp(D, "old_bed_frame", new Vector3(R.xMax - 1.1f, yy, R.center.y), 0f, new Vector3(1.0f, 0.7f, 2.0f), true);
+        CaveProp(D, "wooden_crate_01", new Vector3(R.xMax - 0.45f, yy, R.center.y - 1.6f), 10f, new Vector3(0.55f, 0.5f, 0.55f), true);
+        CaveProp(D, "vintage_radio_transceiver", new Vector3(R.xMax - 0.45f, yy + 0.5f, R.center.y - 1.6f), -100f, new Vector3(0.35f, 0.22f, 0.25f));
+        CaveProp(D, "trashbag", new Vector3(R.xMin + 1.3f, yy, R.yMin + 0.6f), Rand(0f, 360f), new Vector3(0.6f, 0.6f, 0.6f), true);
+        CaveProp(D, "Barrel_02", new Vector3(R.xMax - 0.6f, yy, R.yMax - 0.6f), Rand(0f, 360f), new Vector3(0.6f, 0.9f, 0.6f), true);
+        TallyMarks(D.props, new Vector3(R.xMax - Wall * 0.5f - 0.01f, yy + 1.6f, R.center.y + 0.8f), Vector3.left, 23);
+        PlaceItem(D, "note_labo_13", new Vector3(R.center.x + 0.3f, yy + 0.92f, R.yMax - 0.45f), Rand(0f, 360f));
+        var lamp = PointLight(D, new Vector3(R.center.x, yy + 2.5f, R.center.y), 8f, D.props);
+        lamp.color = new Color(1f, 0.78f, 0.5f); lamp.intensity = 0.6f;
+        DressRoom(D, mr, false, DrainH);   // caisses, cartons, fûts, extincteur le long des murs restants
+        CaveView(D, "Vue_Drains_Maintenance", new Vector3(R.center.x - 1.5f, yy, R.yMin + 0.8f), new Vector3(R.center.x, yy + 0.9f, R.yMax));
+        Marker(D, "Local de maintenance (-8,5)", new Vector3(R.center.x, yy, R.center.y), Color.green);
     }
 
     /// Griffures sur une paroi : traits fins et sombres, en biais, face à « outward ».

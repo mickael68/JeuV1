@@ -429,6 +429,7 @@ public static partial class EchoesMapGenerator
         Stripes(L, new Vector3(p.X(2), y0, zc), Vector3.forward, 3f);
 
         foreach (var r in rooms.Values) FurnishBunkerRoom(L, r, metal);
+        foreach (var r in rooms.Values) DressRoom(L, r, false, p.h);
         var hall = HallRect(p, ':'); if (hall.HasValue) FurnishHall(L, hall.Value, y0, p.h, "hall");
         var hangar = HallRect(p, '='); if (hangar.HasValue) FurnishHall(L, hangar.Value, y0, p.h, "hangar");
 
@@ -724,9 +725,9 @@ public static partial class EchoesMapGenerator
 
     const float SasDoorR = 1.3f; // porte ronde bunker → labo : un peu plus petite (le couloir du bunker fait 3 m)
 
-    /// Passage bunker → laboratoire, condamné : côté bunker, une porte ronde soudée (impossible à ouvrir) ;
-    /// derrière, un court tunnel barricadé par le labo, qui débouche sur une porte du laboratoire.
-    /// Le seul chemin vers le labo passe par les drains (-8,5).
+    /// Passage bunker ↔ laboratoire, à sens unique : côté bunker, une porte ronde verrouillée (rien ne s'ouvre de ce côté) ;
+    /// derrière, un court tunnel où le labo a entassé de quoi tenir la porte, et le pupitre qui la commande.
+    /// Pour entrer au labo, il faut passer par les drains (-8,5) ; une fois dedans, on peut rouvrir le sas vers le bunker.
     static void BuildSas(LevelDef L, float xa, float xb, float zc, float y0)
     {
         var root = Child(L.root, "Sas_Laboratoire");
@@ -738,37 +739,53 @@ public static partial class EchoesMapGenerator
         WallAlongX(root, "Sas_Mur", zc - hw - 0.1f, xa, xb, y0, y0 + h, mw);
         WallAlongX(root, "Sas_Mur", zc + hw + 0.1f, xa, xb, y0, y0 + h, mw);
 
-        // Côté bunker : porte ronde soudée, face au couloir
-        VaultRoundDoor(L, new Vector3(xa - Wall * 0.5f - 0.22f, y0 + VaultCY, zc), Vector3.left, SasDoorR,
+        // Côté bunker : porte ronde verrouillée de l'autre côté (pas de soudure : le labo peut l'ouvrir)
+        var vault = VaultRoundDoor(L, new Vector3(xa - Wall * 0.5f - 0.22f, y0 + VaultCY, zc), Vector3.left, SasDoorR,
             "ACCÈS LABORATOIRE — CONDAMNÉ",
-            "Une porte ronde, la jumelle de celle du laboratoire. Elle ne bouge pas d'un millimètre : on l'a soudée… de l'autre côté.\n" +
-            "Le badge ne sert à rien ici. Mais l'eau du labo doit bien s'écouler quelque part.",
-            "Porte_Ronde (bunker -> labo, condamnee)", mw);
+            "Une porte ronde, la jumelle de celle du laboratoire. Elle ne bouge pas d'un millimètre : les verrous sont tirés… de l'autre côté.\n" +
+            "Aucune poignée, aucun lecteur de ce côté. Mais l'eau du labo doit bien s'écouler quelque part.",
+            "Porte_Ronde (bunker <-> labo)", mw, false);
 
-        // Côté labo : la porte est barricadée (poutrelles soudées, caisses, sacs), avertissement du directeur
+        // Côté labo : ce que le labo avait entassé contre la porte, poussé contre les murs ; poutrelles tombées
         var beam = Mat("Porte_Ronde_Fer", new Color(0.2f, 0.2f, 0.2f), 0.5f);
         float xBack = xa + Wall * 0.5f + 0.12f;
-        foreach (var dy in new[] { 0.7f, 1.65f, 2.6f })
-            Cube(root, "Poutrelle_Soudee", new Vector3(xBack, y0 + dy, zc), new Vector3(0.16f, 0.2f, 3.3f), Quaternion.identity, beam, true, _layerWalls);
-        Cube(root, "Poutrelle_Soudee", new Vector3(xBack + 0.02f, y0 + 1.65f, zc), new Vector3(0.14f, 2.9f, 0.18f), Quaternion.Euler(38f, 0f, 0f), beam, false, -1);
-        CaveProp(L, "wooden_crate_01", new Vector3(xBack + 0.75f, y0, zc - 0.9f), 12f, new Vector3(0.9f, 0.8f, 0.9f), true);
-        CaveProp(L, "wooden_crate_01", new Vector3(xBack + 0.7f, y0 + 0.8f, zc - 0.85f), -8f, new Vector3(0.75f, 0.65f, 0.75f), true);
-        CaveProp(L, "cardboard_box_01", new Vector3(xBack + 0.6f, y0, zc + 1.0f), 30f, new Vector3(0.6f, 0.45f, 0.6f), true);
-        CaveProp(L, "metal_jerrycan", new Vector3(xBack + 1.3f, y0, zc + 0.6f), 75f, new Vector3(0.35f, 0.45f, 0.2f));
-        Plaque(L, "NE PAS OUVRIR — ORDRE DU DIRECTEUR", new Vector3(xBack + 0.1f, y0 + 3.05f, zc), Vector3.right);
+        Cube(root, "Poutrelle_Tombee", new Vector3(xBack + 2.2f, y0 + 0.1f, zc + 1.3f), new Vector3(3.3f, 0.2f, 0.16f), Quaternion.Euler(0f, 8f, 0f), beam, true, _layerFurniture);
+        Cube(root, "Poutrelle_Appuyee", new Vector3(xBack + 3.6f, y0 + 1.1f, zc - 1.45f), new Vector3(0.16f, 2.4f, 0.2f), Quaternion.Euler(0f, 0f, 24f), beam, false, -1);
+        CaveProp(L, "wooden_crate_01", new Vector3(xBack + 5.2f, y0, zc - 1.1f), 12f, new Vector3(0.9f, 0.8f, 0.9f), true);
+        CaveProp(L, "wooden_crate_01", new Vector3(xBack + 5.25f, y0 + 0.8f, zc - 1.05f), -8f, new Vector3(0.75f, 0.65f, 0.75f), true);
+        CaveProp(L, "cardboard_box_01", new Vector3(xBack + 6.3f, y0, zc + 1.2f), 30f, new Vector3(0.6f, 0.45f, 0.6f), true);
+        CaveProp(L, "Barrel_02", new Vector3(xBack + 6.9f, y0, zc + 1.2f), 75f, new Vector3(0.6f, 0.9f, 0.6f), true);
+        Plaque(L, "NE PAS OUVRIR — ORDRE DU DIRECTEUR", new Vector3(xa + Wall * 0.5f + 0.02f, y0 + 3.05f, zc), Vector3.right);
+
+        // Pupitre de commande du sas (côté labo, contre le mur sud) : il faut le courant
+        var at = new Vector3(xBack + 1.6f, y0, zc - hw + 0.45f);
+        var panel = Cube(root, "Commande_Sas (E)", at + Vector3.up * 0.55f, new Vector3(0.7f, 1.1f, 0.55f), Quaternion.identity, Mat("Armoire_Electrique", new Color(0.3f, 0.36f, 0.3f), 0.35f), true, _layerFurniture);
+        Cube(root, "Commande_Sas_Pupitre", at + new Vector3(0f, 1.15f, 0.08f), new Vector3(0.6f, 0.06f, 0.45f), Quaternion.Euler(-20f, 0f, 0f), Mat("TV_Cadre", new Color(0.03f, 0.03f, 0.035f), 0.75f), false, -1);
+        var led = Cube(root, "Commande_Sas_Voyant", at + new Vector3(0.18f, 1.2f, 0.05f), new Vector3(0.05f, 0.05f, 0.05f), Quaternion.identity, GlowMat("Voyant_Rouge", new Color(1f, 0.1f, 0.05f), 2f), false, -1);
+        NonStatic(led);
+        var vc = panel.AddComponent<VaultConsole>();
+        vc.door = vault; vc.requiredKeyId = "";
+        vc.label = "Commande du sas (vers le bunker)";
+        vc.openMessage = "Tu abaisses la manette. Les verrous claquent un à un, puis la porte ronde recule et roule dans le mur.\nLe bunker est de l'autre côté.";
+        vc.led = led.GetComponent<Renderer>(); vc.ledOn = GlowMat("Voyant_Vert", new Color(0.1f, 1f, 0.2f), 2f);
+        Plaque(L, "COMMANDE DU SAS", at + new Vector3(0f, 1.75f, -0.24f), Vector3.forward);
+        Marker(L, "Commande du sas (labo -> bunker)", at + Vector3.forward * 1f, Color.yellow);
+
         var red = PointLight(L, new Vector3((xa + xb) * 0.5f, y0 + h - 0.3f, zc + 1f), 6f, root);
         red.color = new Color(1f, 0.12f, 0.06f); red.intensity = 0.7f;
         Cube(root, "Lampe_Secours", new Vector3((xa + xb) * 0.5f, y0 + h - 0.05f, zc + 1f), new Vector3(0.18f, 0.1f, 0.12f), Quaternion.identity, GlowMat("Lampe_Secours", new Color(1f, 0.1f, 0.05f), 2.5f), false, -1);
         Stripes(L, new Vector3(xb - 2f, y0, zc), Vector3.forward, 2.8f);
+        Stripes(L, new Vector3(xa + 1.2f, y0, zc), Vector3.forward, 2.8f);
 
-        // Porte du laboratoire (ordinaire : depuis le labo, on peut venir voir la barricade)
+        // Porte du laboratoire (ordinaire)
         var steel = Mat("Porte_Labo", new Color(0.85f, 0.88f, 0.9f), 0.5f);
-        var d = BuildDoor(DoorsRoot(L), "Porte_Labo_Barricade", new Vector3(xb, y0 + 0.01f, zc - 0.58f), -90f, 1.16f, DoorH - 0.12f, steel, "la porte du laboratoire");
-        d.displayName = "la porte (accès bunker, condamné)"; d.openClip = SndDoorCreak;
-        Plaque(L, "ACCÈS BUNKER — CONDAMNÉ", new Vector3(xb + 0.12f, y0 + 2.45f, zc), Vector3.right);
+        var d = BuildDoor(DoorsRoot(L), "Porte_Labo_Sas", new Vector3(xb, y0 + 0.01f, zc - 0.58f), -90f, 1.16f, DoorH - 0.12f, steel, "la porte du sas");
+        d.displayName = "la porte du sas (accès bunker)"; d.openClip = SndDoorCreak;
+        Plaque(L, "SAS — ACCÈS BUNKER", new Vector3(xb + 0.12f, y0 + 2.45f, zc), Vector3.right);
 
         CaveView(L, "Vue_Sas_Labo", new Vector3(xa - 4.5f, y0, zc + 0.6f), new Vector3(xa, y0 + 1.6f, zc));
-        Marker(L, "Porte ronde condamnee (bunker -> labo)", new Vector3(xa - 1.5f, y0, zc), Color.cyan);
+        CaveView(L, "Vue_Sas_Commande", new Vector3(xb - 1.5f, y0, zc + 1f), new Vector3(xa + 1.5f, y0 + 0.9f, zc - 1.2f));
+        Marker(L, "Porte ronde (bunker <-> labo, s'ouvre cote labo)", new Vector3(xa - 1.5f, y0, zc), Color.cyan);
     }
 
     static void BuildLab8(LevelDef L, Plan p)
@@ -794,8 +811,10 @@ public static partial class EchoesMapGenerator
         FinishLighting(pl, NeonTubeMat(), tubeOff);
 
         if (rooms.TryGetValue('Q', out var quarantine)) quarantine.doorPts.Add(new Vector3(BreachX, y0, quarantine.r.yMin)); // pas de lit devant la brèche
+        if (rooms.TryGetValue('U', out var decon)) decon.doorPts.Add(new Vector3(p.X(0), y0, p.Z(7) - p.cell * 0.5f)); // arrivée du sas (bunker)
         foreach (var r in rooms.Values) FurnishLabRoom(L, r);
         if (quarantine != null) LabBreach(L, quarantine);
+        foreach (var r in rooms.Values) DressRoom(L, r, true, p.h);
         var atrium = HallRect(p, '~'); if (atrium.HasValue) FurnishHall(L, atrium.Value, y0, p.h, "atrium");
 
         // Zone d'ambiance propre au laboratoire (sous-niveau du -8)
@@ -871,6 +890,8 @@ public static partial class EchoesMapGenerator
             case 'U': // décontamination : arches de douche, bandes, casiers
                 foreach (var pt in Grid(r, 3f, 4.5f, 1.5f))
                 {
+                    // Pas d'arche devant une porte (le sas du bunker arrive au milieu du mur ouest)
+                    if (r.doorPts.Exists(d => new Vector2(d.x - pt.x, d.z - pt.z).magnitude < 3.2f)) continue;
                     foreach (var dx in new[] { -1.1f, 1.1f }) Cylinder(L.props, "Arche_Douche", pt + new Vector3(dx, 1.2f, 0f), 0.05f, 2.4f, Quaternion.identity, metal, false);
                     Cylinder(L.props, "Arche_Douche", pt + new Vector3(0f, 2.4f, 0f), 0.05f, 2.2f, Quaternion.Euler(0f, 0f, 90f), metal, false);
                     for (int k = 0; k < 4; k++) Cylinder(L.props, "Buse", pt + new Vector3(-0.75f + k * 0.5f, 2.33f, 0f), 0.04f, 0.08f, Quaternion.identity, metal, false);
@@ -1164,7 +1185,7 @@ public static partial class EchoesMapGenerator
     /// Porte ronde blindée, soudée : l'accès au -9.
     /// Porte ronde blindée (l'accès au -9) : un battant (VaultDoor) qui recule puis roule sur le côté une fois déverrouillé.
     static VaultDoor VaultRoundDoor(LevelDef L, Vector3 dc, Vector3 inward, float ringR = VaultR,
-        string plaque = "ACCÈS -9 — SCELLÉ PAR ORDRE", string sealedMsg = null, string name = "Porte_Ronde (vers -9)", Material wallMat = null)
+        string plaque = "ACCÈS -9 — SCELLÉ PAR ORDRE", string sealedMsg = null, string name = "Porte_Ronde (vers -9)", Material wallMat = null, bool welded = true)
     {
         // Matériaux (textures Poly Haven) : battant vert militaire rouillé, acier sombre, bandes jaunes rouillées, volant rouge
         var plate = Mat("Porte_Ronde_Acier", new Color(0.32f, 0.38f, 0.3f), 0.45f);
@@ -1235,7 +1256,7 @@ public static partial class EchoesMapGenerator
         Cylinder(leaf, "Hublot_Verre", hp + inward * 0.01f, 0.13f, 0.02f, axis, glass, false);
         Ring(leaf, "Hublot_Couronne", hp, 0.16f, 16, 0.05f, 0.05f, iron);
         // Soudures tout autour, à cheval sur le battant et le cadre : « soudée sur tout son pourtour »
-        for (int k = 0; k < 12; k++)
+        for (int k = 0; k < (welded ? 12 : 0); k++)
         {
             float a = (k + 0.25f) * Mathf.PI * 2f / 12f;
             Cube(leaf, "Soudure", face - inward * 0.05f + Radial(a) * (R + 0.02f), new Vector3(0.16f, 0.12f, 0.08f), OnFace(a), weld, false, -1);

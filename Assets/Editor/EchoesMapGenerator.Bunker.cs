@@ -48,12 +48,15 @@ public static partial class EchoesMapGenerator
         "RAPPORT D'INCIDENT — QUARANTAINE\n\n04 h 20 : chambre 3 vide. Porte verrouillée, scellés intacts.\nLe mur sud est percé de l'intérieur. Outil retrouvé : une cuillère.\nLe sujet 7 a creusé pendant des semaines sans que personne ne l'entende.\n\nConsigne du directeur : condamner l'accès au bunker. Personne ne sort. Personne n'entre.",
         // 12 : Sous-sol 0, sur la coiffeuse de la loge
         "THE ECHOES BELOW — SCÈNE 1, PRISE 47\n\nINT. CHAMBRE DE L'ÉTUDIANT — NUIT\n\nL'étudiant soulève la trappe. Il ne sait pas qu'on le regarde.\nIl descend. Il descend toujours. Chaque étage est un peu moins vrai que le précédent.\n\nAu crayon rouge, dans la marge : « Il commence à se souvenir des prises précédentes. Tout effacer avant la 48. »",
+        // 13 : local de maintenance des drains (-8,5), écrit par un égoutier resté en bas
+        "Le collecteur s'est effondré mardi, entre le regard et les pompes. On passe par la galerie de service, c'est plus long.\n\nLe labo nous a interdit de remonter par le bunker. « Quarantaine. » On dort ici en attendant la relève.\nLa relève ne vient pas.\n\nLe sas du labo s'ouvre seulement de leur côté. Si quelqu'un lit ça et qu'il est DANS le labo : la commande est juste derrière la porte ronde.",
     };
 
-    static string NoteTitle(int k) => k == 12 ? "Page de scénario" : k == 9 ? "Lambeau de blouse" : k == 10 ? "Registre de maintenance" : k == 11 ? "Rapport d'incident"
+    static string NoteTitle(int k) => k == 12 ? "Page de scénario" : k == 9 ? "Lambeau de blouse" : k == 10 ? "Registre de maintenance" : k == 13 ? "Feuille de carnet" : k == 11 ? "Rapport d'incident"
         : (k == 4 || k == 7 || k == 8) ? "Message griffonné" : "Document du bunker";
     static string NoteDesc(int k) => k == 12 ? "Une page de script cornée, annotée au crayon rouge." : k == 9 ? "Un morceau de blouse d'hôpital, couvert d'une écriture serrée, au crayon."
         : k == 10 ? "Une fiche plastifiée, gondolée par l'humidité."
+        : k == 13 ? "Une page de carnet à spirale, tachée de graisse."
         : k == 4 ? "Un papier coincé sous une pierre, au bord du puits."
         : (k == 7 || k == 8) ? "Une page arrachée à un carnet d'expédition, tiède au toucher."
         : "Une feuille dactylographiée, tamponnée « CONFIDENTIEL ».";
