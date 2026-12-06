@@ -54,7 +54,8 @@ Shader "TheEchoesBelow/Water"
                 float _DepthMax, _WaveScale, _WaveStrength, _WaveSpeed, _FlowSpeed, _Refraction, _Smoothness, _FoamWidth;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; };
+            // uv1 (facultatif) : sens du courant en xz, sommet par sommet (rivière d'un seul tenant qui tourne)
+            struct Attributes { float4 positionOS : POSITION; float2 flow : TEXCOORD1; };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -72,7 +73,7 @@ Shader "TheEchoesBelow/Water"
                 o.positionWS = p.positionWS;
                 o.screenPos = ComputeScreenPos(p.positionCS);
                 float3 f = mul((float3x3)UNITY_MATRIX_M, float3(0, 0, 1));
-                o.flowDir = normalize(f.xz + 1e-5);
+                o.flowDir = dot(v.flow, v.flow) > 0.01 ? normalize(v.flow) : normalize(f.xz + 1e-5);   // sinon : +Z de l'objet
                 o.fogFactor = ComputeFogFactor(p.positionCS.z);
                 return o;
             }

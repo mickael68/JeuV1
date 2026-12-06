@@ -657,24 +657,101 @@ public static partial class EchoesMapGenerator
         CaveView(D, "Vue_Grotte_Lac", n.c + new Vector3(-n.radii.x * 0.7f, -n.radii.y * 0.3f, 0f), n.c);
     }
 
+    /// Rivière : un seul ruban d'eau qui suit la galerie (courbe lissée, pente douce), plat en travers comme une vraie eau,
+    /// bords enfoncés sous la roche. Le sens du courant est porté par chaque sommet (uv1) : l'eau coule le long des virages.
     static void DecorateRiver(LevelDef D, CaveEdge e)
     {
         var m = WaterRiver;
         var parent = Child(D.props, "Riviere");
         parent.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-        for (int i = 0; i < e.pts.Count - 1; i++)
+        var pts = e.pts;
+        if (pts.Count < 2) return;
+
+        // 1) Tracé rééchantillonné en courbe (Catmull-Rom), un point tous les 0,6 m
+        var s = new List<Vector3>();
+        for (int i = 0; i < pts.Count - 1; i++)
         {
-            var a = e.pts[i]; var b = e.pts[i + 1];
+            Vector3 p0 = pts[Mathf.Max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Mathf.Min(i + 2, pts.Count - 1)];
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(p1, p2) / 0.6f));
+            for (int k = 0; k < steps; k++)
+            {
+                float t = (float)k / steps, t2 = t * t, t3 = t2 * t;
+                s.Add(0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3));
+            }
+        }
+        s.Add(pts[pts.Count - 1]);
+
+        // 2) Hauteur du lit sous chaque point, puis lissée : la surface descend doucement, sans marches
+        int n = s.Count;
+        var bed = new float[n]; var ok = new bool[n];
+        for (int i = 0; i < n; i++) if (CaveFloor(s[i], out var h)) { bed[i] = h.point.y; ok[i] = true; }
+        int first = System.Array.IndexOf(ok, true);
+        if (first < 0) return;
+        float last = bed[first];
+        for (int i = 0; i < n; i++) { if (ok[i]) last = bed[i]; else bed[i] = last; }
+        var level = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            float sum = 0f; int c = 0;
+            for (int k = -4; k <= 4; k++) { int j = Mathf.Clamp(i + k, 0, n - 1); sum += bed[j]; c++; }
+            level[i] = sum / c + 0.12f;
+        }
+
+        // 3) Ruban : trois sommets par rangée (bord, milieu, bord), bords légèrement plus bas pour plonger sous la roche
+        float half = e.r * 0.4f;
+        var v = new List<Vector3>(); var nn = new List<Vector3>(); var flow = new List<Vector2>(); var uv = new List<Vector2>(); var tris = new List<int>();
+        float along = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            var dir = s[Mathf.Min(i + 1, n - 1)] - s[Mathf.Max(i - 1, 0)]; dir.y = 0f;
+            dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward;
+            var side = Vector3.Cross(Vector3.up, dir);
+            if (i > 0) along += Vector3.Distance(new Vector3(s[i].x, 0f, s[i].z), new Vector3(s[i - 1].x, 0f, s[i - 1].z));
+            var c = new Vector3(s[i].x, level[i], s[i].z);
+            foreach (float u in new[] { -1f, 0f, 1f })
+            {
+                v.Add(c + side * (u * half) - Vector3.up * (Mathf.Abs(u) * 0.08f));
+                nn.Add(Vector3.up); flow.Add(new Vector2(dir.x, dir.z)); uv.Add(new Vector2((u + 1f) * 0.5f, along));
+            }
+            if (i == 0) continue;
+            int a0 = (i - 1) * 3, b0 = i * 3;
+            for (int k = 0; k < 2; k++)
+            {
+                tris.Add(a0 + k); tris.Add(b0 + k); tris.Add(b0 + k + 1);
+                tris.Add(a0 + k); tris.Add(b0 + k + 1); tris.Add(a0 + k + 1);
+            }
+        }
+        var mesh = new Mesh { name = "Riviere_" + D.number };
+        mesh.SetVertices(v); mesh.SetNormals(nn); mesh.SetUVs(0, uv); mesh.SetUVs(1, flow);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+        var container = AssetDatabase.LoadMainAssetAtPath(CaveMeshPath);
+        if (container != null) AssetDatabase.AddObjectToAsset(mesh, container);   // sinon le maillage serait perdu au rechargement
+        var water = new GameObject("Eau_Riviere");
+        water.transform.SetParent(parent, false);
+        water.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = water.AddComponent<MeshRenderer>();
+        r.sharedMaterial = m;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        // 4) Volumes où l'on patauge et bruit de l'eau, le long du tracé d'origine
+        for (int i = 0; i < pts.Count - 1; i++)
+        {
+            var a = pts[i]; var b = pts[i + 1];
             var mid = (a + b) * 0.5f;
             if (!CaveFloor(mid, out var h)) continue;
             var dir = b - a; dir.y = 0f;
             if (dir.sqrMagnitude < 0.01f) continue;
-            var rot = Quaternion.LookRotation(dir.normalized, Vector3.up); // +Z = sens du courant
-            Cube(parent, "Eau", h.point + Vector3.up * 0.1f, new Vector3(e.r * 0.8f, 0.04f, dir.magnitude + 0.6f),
-                rot, m, false, -1).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
             WaterVolumeBox(parent, "Riviere_Patauger", h.point + Vector3.up * 0.8f, new Vector3(e.r * 0.8f, 1.6f, dir.magnitude + 0.6f), rot, 0.7f);
             if (i % 4 == 0) WaterSound(parent, h.point + Vector3.up * 0.3f, SndRiver, 0.45f, 14f);
         }
+        if (n > 30) // vue de contrôle : on remonte la rivière du regard
+        {
+            int i0 = n / 3, i1 = Mathf.Min(n - 1, i0 + 14);
+            CaveView(D, "Vue_Riviere", new Vector3(s[i0].x, bed[i0], s[i0].z), new Vector3(s[i1].x, bed[i0], s[i1].z));
+        }
+        Debug.Log($"[EchoesMap] {D.number} : rivière d'un seul tenant ({along:0} m, {n} rangées).");
     }
 
     static void DecorateForest(LevelDef D, CaveNode n)
