@@ -48,7 +48,7 @@ public static partial class EchoesMapGenerator
         if (L.kind != Kind.Dorm) return new Hole[0];
         var list = new List<Hole>();
         foreach (var x in StudioWindowXs(north)) list.Add(new Hole(x, WinW, L.y + WinSill, L.y + WinTop));
-        if (north) list.Add(new Hole(-HalfX + 4f * WingRoomIndex + 2f, 3f, L.y, L.y + DoorH + 0.2f)); // passage vers l'aile
+        if (north) list.Add(new Hole(-HalfX + 4f * WingRoomIndex + 2f, 3f, L.y - SillSink, L.y + DoorH + 0.2f)); // passage vers l'aile (bas sous le sol : pas de seuil de brique qui scintille)
         return list.ToArray();
     }
 

@@ -1440,6 +1440,20 @@ public static partial class EchoesMapGenerator
             }
         }
 
+        // Dernier palier : plus de volée qui monte, la moitié A donne sur le vide au-dessus de la volée d'en dessous.
+        // Garde-corps au bord du palier (main courante, lisse basse, barreaux) pour qu'on ne tombe pas.
+        if (lv.Count > 1)
+        {
+            var rail = Mat("Rampe_Metal", new Color(0.16f, 0.16f, 0.17f), 0.55f);
+            float ry = topL.y, rz = zs + 0.03f, rx = (ax0 + ax1) * 0.5f, rw = ax1 - ax0;
+            Cube(go, "Garde_Corps_Palier", new Vector3(rx, ry + 1.0f, rz), new Vector3(rw, 0.05f, 0.05f), Quaternion.identity, rail, false, -1);
+            Cube(go, "Garde_Corps_Lisse", new Vector3(rx, ry + 0.12f, rz), new Vector3(rw, 0.04f, 0.04f), Quaternion.identity, rail, false, -1);
+            for (float bx = ax0 + 0.06f; bx < ax1 - 0.03f; bx += 0.12f)
+                Cube(go, "Garde_Corps_Barreau", new Vector3(bx, ry + 0.56f, rz), new Vector3(0.02f, 0.88f, 0.02f), Quaternion.identity, rail, false, -1);
+            var block = Cube(go, "Garde_Corps_Collision", new Vector3(rx, ry + 0.6f, rz), new Vector3(rw, 1.2f, 0.06f), Quaternion.identity, rail, true, _layerWalls);
+            block.GetComponent<Renderer>().enabled = false;
+        }
+
         // Une porte par étage dans le mur côté bâtiment (pas là où l'éboulement bouche le passage)
         var mStairDoor = Mat("Porte_Escalier", new Color(0.42f, 0.44f, 0.46f), 0.45f);
         foreach (var L in lv)

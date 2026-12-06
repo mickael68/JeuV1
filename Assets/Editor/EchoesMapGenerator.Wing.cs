@@ -21,6 +21,7 @@ public static partial class EchoesMapGenerator
     const float WZ0 = 11.3f, WZ1 = 27f;   // de la cour au fond de l'aile
     const float WCx0 = 0.5f, WCx1 = 3.5f; // couloir de l'aile et passerelle
     const float BridgeZ0 = 5.3f;          // la passerelle part de la façade nord
+    const float SillSink = 0.06f;         // bas des ouvertures dans un mur qui descend sous le sol : sous la dalle, pas au ras
     const float KitchenX = -7f;           // mur entre la cuisine et la salle (étage 1)
     const float BoysZ1 = WZ0 + 3.1f, GirlsZ1 = WZ0 + 6.2f, StaffSplit = 22.25f;
     const string StaffKey = "passe_personnel";

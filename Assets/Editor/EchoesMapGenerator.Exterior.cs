@@ -112,7 +112,7 @@ public static partial class EchoesMapGenerator
         }
         WallAlongX(ext, "Facade_Sud", zS, xW - 0.1f, xE + 0.1f, fy0, FacadeTop, mf, winS.ToArray());
         WallAlongX(ext, "Facade_Nord", zN, xW - 0.1f, xE + 0.1f, fy0, FacadeTop, mf, winN.ToArray());
-        WallAlongZ(ext, "Facade_Est", xE, zS, zN, fy0, FacadeTop, mf, new Hole(ExitZ, ExitW, gy, gy + DoorH),
+        WallAlongZ(ext, "Facade_Est", xE, zS, zN, fy0, FacadeTop, mf, new Hole(ExitZ, ExitW, gy - SillSink, gy + DoorH),
             new Hole(ExitZ, WinW, _levels[2].y + WinSill, _levels[2].y + WinTop), new Hole(ExitZ, WinW, _levels[3].y + WinSill, _levels[3].y + WinTop));
         var westHoles = new List<Hole>();
         foreach (var r in _shaftRects)

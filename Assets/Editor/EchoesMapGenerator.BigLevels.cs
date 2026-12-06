@@ -356,13 +356,15 @@ public static partial class EchoesMapGenerator
         float sx = rm.width * MazeP, sz = rm.height * MazeP;
         float W = Mathf.Abs(r.x) * sx + Mathf.Abs(r.z) * sz, D = Mathf.Abs(f.x) * sx + Mathf.Abs(f.z) * sz;
         Vector3 P(float u, float d) => center + r * (u - W * 0.5f) + f * (d - D * 0.5f + 0.15f);
+        // Emprise monde d'un meuble : a le long du mur (r), d en profondeur (f) — la pièce peut être tournée
+        Vector3 Fit(float a, float h, float d) => new Vector3(Mathf.Abs(r.x) * a + Mathf.Abs(f.x) * d, h, Mathf.Abs(r.z) * a + Mathf.Abs(f.z) * d);
         var metal = Mat("Metal_" + L.number, new Color(0.35f, 0.33f, 0.3f));
         float y = L.y;
 
         switch (nr.type)
         {
             case RoomType.Cave: // cave individuelle : cartons, vieux meubles, vélo
-                Model(L, KFurniture + "bookcaseOpen", P(0.35f, D * 0.5f), yawR, new Vector3(0.5f, 2f, 1.8f), mp);
+                Model(L, KFurniture + "bookcaseOpen", P(0.35f, D * 0.5f), yawR, Fit(0.5f, 2f, 1.8f), mp);
                 ScatterBoxes(L, Rect.MinMaxRect(Mathf.Min(P(1f, 0.5f).x, P(W - 0.5f, 2f).x), Mathf.Min(P(1f, 0.5f).z, P(W - 0.5f, 2f).z),
                     Mathf.Max(P(1f, 0.5f).x, P(W - 0.5f, 2f).x), Mathf.Max(P(1f, 0.5f).z, P(W - 0.5f, 2f).z)), _rng.Next(3, 7));
                 if (_rng.NextDouble() < 0.4) Model(L, KFurniture + "chair", P(W - 0.7f, D - 1.2f), Rand(0, 360), new Vector3(0.6f, 1f, 0.6f), mp);
@@ -371,7 +373,7 @@ public static partial class EchoesMapGenerator
             case RoomType.Laverie:
                 for (float u = 0.6f; u < W - 0.4f; u += 0.85f)
                     Model(L, KFurniture + (_rng.NextDouble() < 0.35 ? "dryer" : "washer"), P(u, 0.45f), yawF, new Vector3(0.75f, 0.9f, 0.75f), mp);
-                Model(L, KFurniture + "table", P(W * 0.5f, D * 0.6f), yawF, new Vector3(Mathf.Min(2.5f, W - 1f), 0.9f, 1f), mp);
+                Model(L, KFurniture + "table", P(W * 0.5f, D * 0.6f), yawF, Fit(Mathf.Min(2.5f, W - 1f), 0.9f, 1f), mp);
                 Model(L, KFurniture + "trashcan", P(W - 0.5f, D - 1f), yawF, new Vector3(0.5f, 0.8f, 0.5f), mp);
                 Prop(L, "Panier_Linge", P(0.6f, D * 0.6f) + Vector3.up * 0.25f, new Vector3(0.5f, 0.5f, 0.4f), mp, Rand(0, 90));
                 break;
@@ -393,9 +395,9 @@ public static partial class EchoesMapGenerator
             case RoomType.Stockage:
             case RoomType.Reserve:
                 for (float u = 1.1f; u < W - 0.8f; u += 2.1f)
-                    Model(L, KFurniture + "bookcaseOpen", P(u, 0.35f), yawF, new Vector3(2f, 2.2f, 0.5f), mp);
+                    Model(L, KFurniture + "bookcaseOpen", P(u, 0.35f), yawF, Fit(2f, 2.2f, 0.5f), mp);
                 for (float d = 1.6f; d < D - 2f; d += 2.1f)
-                    Model(L, KFurniture + "bookcaseOpen", P(0.3f, d), yawR, new Vector3(0.5f, 2.2f, 2f), mp);
+                    Model(L, KFurniture + "bookcaseOpen", P(0.3f, d), yawR, Fit(0.5f, 2.2f, 2f), mp);
                 ScatterBoxes(L, new Rect(P(W * 0.5f, D * 0.5f).x - 1.2f, P(W * 0.5f, D * 0.5f).z - 1.2f, 2.4f, 2.4f), _rng.Next(3, 6));
                 if (nr.type == RoomType.Reserve)
                 {
@@ -447,7 +449,7 @@ public static partial class EchoesMapGenerator
                 break;
 
             case RoomType.Atelier:
-                Model(L, KSurvival + "workbench", P(W * 0.5f, 0.45f), yawF, new Vector3(Mathf.Min(2.2f, W - 0.6f), 1f, 0.8f), mp);
+                Model(L, KSurvival + "workbench", P(W * 0.5f, 0.45f), yawF, Fit(Mathf.Min(2.2f, W - 0.6f), 1f, 0.8f), mp);
                 Model(L, KSurvival + "tool-shovel", P(0.3f, 1.5f), yawR, new Vector3(0.3f, 1.2f, 0.3f), mp, false);
                 Model(L, KSurvival + "bucket", P(W - 0.5f, 1.2f), 0f, new Vector3(0.4f, 0.4f, 0.4f), mp);
                 ScatterBoxes(L, new Rect(P(W * 0.5f, D - 1.5f).x - 0.8f, P(W * 0.5f, D - 1.5f).z - 0.8f, 1.6f, 1.6f), 2);

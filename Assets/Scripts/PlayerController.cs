@@ -181,7 +181,10 @@ public class PlayerController : MonoBehaviour
             flashlightObj.transform.localRotation = Quaternion.identity;
             _flashlight = flashlightObj.AddComponent<Light>();
         }
-        // Réglages toujours appliqués, même à une lampe déjà présente
+        // Réglages toujours appliqués, même à une lampe déjà présente.
+        // Origine devant le plan de coupe proche de la caméra : derrière lui, le découpage en tuiles de Forward+
+        // rogne le cône en gros carrés noirs au bord du faisceau.
+        _flashlight.transform.localPosition = new Vector3(0.18f, -0.12f, 0.12f);
         _flashlight.type = LightType.Spot;
         _flashlight.color = flashlightColor;
         _flashlight.shadows = LightShadows.Soft;

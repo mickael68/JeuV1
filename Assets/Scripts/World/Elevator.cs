@@ -127,6 +127,9 @@ public class Elevator : MonoBehaviour
             var p = cab.position;
             p.y = Mathf.MoveTowards(p.y, targetY, speed * Time.deltaTime);
             cab.position = p;
+            // Le joueur (enfant de la cabine) a bougé avec elle : sans resynchronisation, son CharacterController
+            // repart de l'ancienne position au prochain Move, retombe, se repose… d'où les secousses de haut en bas.
+            if (riding) Physics.SyncTransforms();
             yield return null;
         }
         _current = target;
