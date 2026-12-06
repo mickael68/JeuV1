@@ -137,7 +137,9 @@ public static class EchoesSnapshot
             ("◆ Vue_Organique_Coeur", "organique_coeur", 1.6f, -8f),
             ("◆ Vue_Organique_Bassin", "organique_bassin", 1.6f, 12f),
             ("◆ Vue_Organique_Campement", "organique_campement", 1.6f, 18f),
-            ("◆ Vue_Pelouse_Morte", "replique_pelouse", 1.1f, 14f) })
+            ("◆ Vue_Pelouse_Morte", "replique_pelouse", 1.1f, 14f),
+            ("◆ Vue_Arbre_Chair", "replique_arbre_chair", 1.6f, -14f),
+            ("◆ Vue_Replique_Facade", "replique_allee", 1f, 6f) })
         {
         var studioView = GameObject.Find(markerName);
         if (studioView != null)

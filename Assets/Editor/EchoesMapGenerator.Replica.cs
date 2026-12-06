@@ -1,3 +1,4 @@
+using UnityEditor;
 // Niveau -10 : la réplique. Sous le -9, une descente en colimaçon (creusée derrière le cœur) mène à une
 // immense caverne. Au milieu, la résidence : entière, debout sous la roche. C'est une copie des étages 1 à 3
 // et de leur façade — parfaite de loin, de plus en plus fausse à mesure qu'on s'enfonce à l'intérieur
@@ -285,7 +286,7 @@ public static partial class EchoesMapGenerator
             }
         }
 
-        // 5) Le « parc » devant : allée, lampadaires qui sont des tiges luisantes, arbres de chair
+        // 5) Le « parc » devant : allée, lampadaires et arbres de chair
         float doorX = HalfX + 0.2f + off.x, doorZ = ExitZ + off.z;
         var path = Mat("Exterieur_Allee", Color.white);
         Box(rep, "Allee_Replique", new Vector3(doorX + 2.5f, ReplicaGround, doorZ - 1.1f), new Vector3(C.x + 40f, ReplicaGround + 0.03f, doorZ + 1.1f), path, _layerGround);
@@ -293,12 +294,44 @@ public static partial class EchoesMapGenerator
         for (float x = doorX + 6f; x < C.x + 38f; x += 8f)
         {
             var b = new Vector3(x, ReplicaGround, doorZ + 1.9f);
-            var mid = b + new Vector3(Rand(-0.25f, 0.25f), 1.7f, Rand(-0.25f, 0.25f));
-            var top = mid + new Vector3(0f, 1.6f, -0.5f);
-            Cylinder(D.props, "Lampadaire_Tige", (b + mid) * 0.5f, 0.11f, Vector3.Distance(b, mid), Quaternion.FromToRotation(Vector3.up, (mid - b).normalized), flesh, true);
-            Cylinder(D.props, "Lampadaire_Tige", (mid + top) * 0.5f, 0.08f, Vector3.Distance(mid, top), Quaternion.FromToRotation(Vector3.up, (top - mid).normalized), flesh, false);
-            Sphere(D.props, "Lampadaire_Bulbe", top, new Vector3(0.38f, 0.5f, 0.38f), bulb);
-            var l = PointLight(D, top - Vector3.up * 0.3f, 9f, D.props);
+            // Copie du lampadaire du parc (Poly Haven), mais en chair et penché, la lanterne gonflée d'une lueur
+            var lamp = CaveProp(D, "street_lamp_01", b, Rand(0f, 360f), new Vector3(0.7f, 3.8f, 0.7f));
+            Vector3 top;
+            if (lamp != null)
+            {
+                lamp.name = "Lampadaire_Chair";
+                foreach (var r in lamp.GetComponentsInChildren<Renderer>())
+                {
+                    var ms = r.sharedMaterials;
+                    for (int k = 0; k < ms.Length; k++)
+                        ms[k] = ms[k] != null && (ms[k].name.Contains("bulb") || ms[k].name.Contains("glass")) ? bulb : flesh;
+                    r.sharedMaterials = ms;
+                }
+                float height = TryBounds(lamp, out var lb) ? lb.max.y - b.y : 3.8f;
+                var tilt = Quaternion.AngleAxis(Rand(4f, 11f), Quaternion.Euler(0f, Rand(0f, 360f), 0f) * Vector3.forward);
+                lamp.transform.rotation = tilt * lamp.transform.rotation;
+                lamp.transform.position = b + tilt * (lamp.transform.position - b);
+                top = b + tilt * (Vector3.up * (height - 0.45f));
+                var trunk = new GameObject("Lampadaire_Chair_Pied");
+                trunk.transform.SetParent(D.props, false);
+                trunk.transform.SetPositionAndRotation(b, tilt);
+                trunk.layer = _layerFurniture;
+                var cc = trunk.AddComponent<CapsuleCollider>();
+                cc.radius = 0.14f; cc.height = 3.5f; cc.center = Vector3.up * 1.75f;
+                var hb = lamp.AddComponent<Heartbeat>();
+                hb.bpm = Rand(30f, 45f); hb.amplitude = 0.02f; hb.phase = Rand(0f, 1f);
+                NonStatic(lamp);
+            }
+            else
+            {
+                var mid = b + new Vector3(Rand(-0.25f, 0.25f), 1.7f, Rand(-0.25f, 0.25f));
+                top = mid + new Vector3(0f, 1.6f, -0.5f);
+                Cylinder(D.props, "Lampadaire_Tige", (b + mid) * 0.5f, 0.11f, Vector3.Distance(b, mid), Quaternion.FromToRotation(Vector3.up, (mid - b).normalized), flesh, true);
+                Cylinder(D.props, "Lampadaire_Tige", (mid + top) * 0.5f, 0.08f, Vector3.Distance(mid, top), Quaternion.FromToRotation(Vector3.up, (top - mid).normalized), flesh, false);
+                Sphere(D.props, "Lampadaire_Bulbe", top, new Vector3(0.38f, 0.5f, 0.38f), bulb);
+                top -= Vector3.up * 0.3f;
+            }
+            var l = PointLight(D, top, 9f, D.props);
             l.color = new Color(1f, 0.7f, 0.45f); l.intensity = 0.9f;
         }
         int trees = 0;
@@ -309,6 +342,18 @@ public static partial class EchoesMapGenerator
             if (o.x > -27f && o.x < 24f && o.z > CorrS - RoomDepth - 2.5f && o.z < WZ1 + 2.5f) continue; // pas dans la résidence
             if (Mathf.Abs(p.z - doorZ) < 4f && p.x > doorX) continue;                                   // pas sur l'allée
             FleshTree(D, p);
+            if (trees == 0)   // vue d'ensemble du premier arbre, depuis un point dégagé
+                for (int k = 0; k < 8; k++)
+                {
+                    float ang = k * Mathf.PI / 4f;
+                    var eye = p + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * 9f;
+                    Physics.SyncTransforms();
+                    bool blocked = Physics.CheckSphere(eye + Vector3.up * 1.6f, 0.3f, ~0, QueryTriggerInteraction.Ignore)
+                        || Physics.Linecast(eye + Vector3.up * 1.6f, p + Vector3.up * 1.6f + (eye - p).normalized * 0.8f, ~0, QueryTriggerInteraction.Ignore);
+                    if (blocked && k < 7) continue;   // faute de mieux, la dernière direction
+                    CaveView(D, "Vue_Arbre_Chair", eye, new Vector3(p.x, eye.y, p.z));
+                    break;
+                }
             trees++;
         }
 
@@ -323,10 +368,58 @@ public static partial class EchoesMapGenerator
         Debug.Log($"[EchoesMap] -10 : réplique de la résidence ({clones.Count} morceaux copiés, {swapped} surfaces en chair, {tilted} meubles déformés, {grown} excroissances, {trees} arbres de chair).");
     }
 
-    /// Arbre de chair : tronc tordu en deux segments, couronne de masses organiques, une poche qui luit parfois.
+    /// Arbre de chair : un arbre carquois Poly Haven (tronc fourchu, couronnes en rosettes) recouvert de chair qui respire.
+    /// Les rosettes de feuilles deviennent des grappes de tentacules plus sombres ; une lueur couve dans certaines couronnes.
+    static readonly string[] FleshTreeModels = { "quiver_tree_01", "quiver_tree_02", "dead_quiver_trunk" };
     static void FleshTree(LevelDef D, Vector3 foot)
     {
         var mat = OrganicMaterial();
+        var leaves = FleshLeafMaterial(mat);
+        string id = FleshTreeModels[_rng.Next(FleshTreeModels.Length)];
+        float h = id == "dead_quiver_trunk" ? Rand(3.5f, 5f) : Rand(4.5f, 7f);
+        var t = InstantiateAt(D, PolyHavenModels.FbxPath(id), foot + Vector3.down * 0.1f, Rand(0f, 360f), new Vector3(h * 1.2f, h, h * 1.2f));
+        if (t == null) { FleshTreePrimitive(D, foot, mat); return; }
+        t.name = "Arbre_Chair_" + id;
+        foreach (var r in t.GetComponentsInChildren<Renderer>())
+        {
+            var ms = r.sharedMaterials;
+            for (int k = 0; k < ms.Length; k++)
+                ms[k] = ms[k] != null && ms[k].name.Contains("leaf") ? leaves : mat;
+            r.sharedMaterials = ms;
+        }
+        // Le tronc arrête le joueur (pas les branches)
+        var trunk = new GameObject("Arbre_Chair_Tronc");
+        trunk.transform.SetParent(D.props, false);
+        trunk.transform.position = foot;
+        trunk.layer = _layerFurniture;
+        var cap = trunk.AddComponent<CapsuleCollider>();
+        cap.radius = 0.35f; cap.height = h * 0.6f; cap.center = new Vector3(0f, h * 0.3f, 0f);
+        var hb = t.AddComponent<Heartbeat>();
+        hb.bpm = Rand(25f, 40f); hb.amplitude = 0.015f; hb.phase = Rand(0f, 1f);
+        NonStatic(t);
+        if (_rng.NextDouble() < 0.5 && TryWorldBounds(t.transform, out var b))
+        {
+            var l = PointLight(D, new Vector3(foot.x, b.max.y - h * 0.25f, foot.z), 7f, D.props);
+            l.color = new Color(1f, 0.3f, 0.12f); l.intensity = 0.5f;
+        }
+    }
+
+    static Material FleshLeafMaterial(Material flesh)
+    {
+        string path = $"{MatFolder}/Organique_Tentacules.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(flesh); AssetDatabase.CreateAsset(m, path); }
+        m.shader = flesh.shader;
+        if (m.HasProperty("_FleshColor")) m.SetColor("_FleshColor", new Color(0.42f, 0.14f, 0.15f));
+        if (m.HasProperty("_DeepColor")) m.SetColor("_DeepColor", new Color(0.14f, 0.03f, 0.05f));
+        if (m.HasProperty("_VeinScale")) m.SetFloat("_VeinScale", 0.8f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// Repli si les modèles manquent : tronc tordu en deux segments, couronne de masses organiques, une poche qui luit parfois.
+    static void FleshTreePrimitive(LevelDef D, Vector3 foot, Material mat)
+    {
         float h = Rand(3.5f, 6f);
         var mid = foot + new Vector3(Rand(-0.6f, 0.6f), h * 0.55f, Rand(-0.6f, 0.6f));
         var top = mid + new Vector3(Rand(-0.8f, 0.8f), h * 0.45f, Rand(-0.8f, 0.8f));
