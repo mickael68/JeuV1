@@ -231,6 +231,79 @@ public static partial class EchoesMapGenerator
             }
         }
         if (big) CaveProp(R, "utility_box_02", new Vector3(r.xMax - 5f, top, r.center.y), 90f, new Vector3(0.8f, 1.2f, 0.5f));
+        if (big) TelecomMast(R, new Vector3(r.xMin + 3f, top, r.yMin + 3f), 14f);
+    }
+
+    /// Pylône d'antenne en treillis (trois montants rayés rouge et blanc, entretoises, diagonales),
+    /// antennes-panneaux, parabole, fouet au sommet et feu de balisage rouge qui clignote.
+    static void TelecomMast(LevelDef R, Vector3 foot, float height)
+    {
+        var p = Child(R.props, "Antenne_Toit");
+        var red = Mat("Antenne_Rouge", new Color(0.62f, 0.1f, 0.07f), 0.45f);
+        var white = Mat("Antenne_Blanc", new Color(0.82f, 0.82f, 0.8f), 0.45f);
+        var steel = Mat("Antenne_Acier", new Color(0.55f, 0.56f, 0.57f), 0.55f);
+        var concrete = Mat("Socle_Beton", new Color(0.55f, 0.54f, 0.52f));
+        void Strut(string n, Vector3 a, Vector3 b, float rad, Material m) =>
+            Cylinder(p, n, (a + b) * 0.5f, rad, Vector3.Distance(a, b), Quaternion.FromToRotation(Vector3.up, b - a), m, false);
+
+        // Socle en béton + collision du pylône (une boîte suffit)
+        Cube(p, "Socle_Antenne", foot + Vector3.up * 0.15f, new Vector3(1.5f, 0.3f, 1.5f), Quaternion.identity, concrete, true, _layerWalls);
+        var col = new GameObject("Collision_Pylone");
+        col.transform.SetParent(p, false);
+        col.transform.position = foot + Vector3.up * (0.3f + height * 0.5f);
+        col.AddComponent<BoxCollider>().size = new Vector3(0.9f, height, 0.9f);
+
+        float y0 = foot.y + 0.3f, rad = 0.42f;
+        Vector3 Leg(int i, float y) { float a = (90f + i * 120f) * Mathf.Deg2Rad; return new Vector3(foot.x + Mathf.Cos(a) * rad, y, foot.z + Mathf.Sin(a) * rad); }
+        // Montants par tronçons de 2 m, rouge / blanc en alternance (balisage aérien)
+        int seg = Mathf.CeilToInt(height / 2f);
+        for (int s = 0; s < seg; s++)
+            for (int i = 0; i < 3; i++)
+                Strut("Montant", Leg(i, y0 + s * 2f), Leg(i, y0 + Mathf.Min(height, (s + 1) * 2f)), 0.035f, s % 2 == 0 ? red : white);
+        // Entretoises tous les mètres, diagonales en zigzag sur chaque face
+        for (int k = 0; k < Mathf.FloorToInt(height); k++)
+        {
+            float ya = y0 + k, yb = y0 + k + 1f;
+            for (int i = 0; i < 3; i++)
+            {
+                int j = (i + 1) % 3;
+                Strut("Entretoise", Leg(i, yb), Leg(j, yb), 0.014f, steel);
+                if (k % 2 == 0) Strut("Diagonale", Leg(i, ya), Leg(j, yb), 0.012f, steel);
+                else Strut("Diagonale", Leg(j, ya), Leg(i, yb), 0.012f, steel);
+            }
+        }
+        float yTop = y0 + height;
+        // Antennes-panneaux (relais) tournées vers l'extérieur, en haut
+        for (int i = 0; i < 3; i++)
+        {
+            var mid = (Leg(i, yTop - 1.4f) + Leg((i + 1) % 3, yTop - 1.4f)) * 0.5f;
+            var outDir = new Vector3(mid.x - foot.x, 0f, mid.z - foot.z).normalized;
+            Cube(p, "Panneau_Relais", mid + outDir * 0.12f, new Vector3(0.28f, 1.3f, 0.09f), Quaternion.LookRotation(outDir), white, false, -1);
+        }
+        // Parabole aux deux tiers, sur un bras
+        {
+            var at = Leg(0, y0 + height * 0.62f);
+            var outDir = new Vector3(at.x - foot.x, 0f, at.z - foot.z).normalized;
+            Strut("Bras_Parabole", at, at + outDir * 0.35f, 0.02f, steel);
+            Cylinder(p, "Parabole", at + outDir * 0.42f, 0.38f, 0.08f, Quaternion.FromToRotation(Vector3.up, outDir), white, false);
+        }
+        // Fouet au sommet + feu de balisage
+        Strut("Fouet", new Vector3(foot.x, yTop - 0.2f, foot.z), new Vector3(foot.x, yTop + 2.6f, foot.z), 0.025f, steel);
+        for (int i = 0; i < 3; i++) Strut("Chapeau", Leg(i, yTop), new Vector3(foot.x, yTop + 0.4f, foot.z), 0.02f, steel);
+        var beaconPos = new Vector3(foot.x, yTop + 2.7f, foot.z);
+        var lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        lamp.name = "Feu_Balisage";
+        lamp.transform.SetParent(p, false);
+        lamp.transform.position = beaconPos;
+        lamp.transform.localScale = Vector3.one * 0.16f;
+        Object.DestroyImmediate(lamp.GetComponent<Collider>());
+        lamp.GetComponent<Renderer>().sharedMaterial = GlowMat("Feu_Balisage", new Color(1f, 0.08f, 0.04f), 3f);
+        var l = PointLight(R, beaconPos, 7f, p);
+        l.color = new Color(1f, 0.1f, 0.05f);
+        l.intensity = 2f;
+        var blink = lamp.AddComponent<BeaconBlink>();
+        blink.beaconLight = l;
+        blink.lamp = lamp.GetComponent<Renderer>();
     }
 
     /// Entrée principale (façade est) : marquise sur poteaux, marches, enseigne, appliques, interphone, boîte aux lettres.
