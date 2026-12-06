@@ -107,6 +107,10 @@ public static partial class EchoesMapGenerator
         // Pelouse morte devant et autour de la réplique
         Box(root, "Pelouse_Morte", new Vector3(C.x - 34f, ReplicaFloor - 0.6f, C.z - 25f), new Vector3(C.x + 42f, ReplicaGround - 0.06f, C.z + 25f), // un peu sous les dalles : sinon elles scintillent
             Mat("Herbe_Morte", new Color(0.16f, 0.15f, 0.11f)), _layerGround);
+        // Herbe morte, rase et immobile (pas un souffle d'air dans la caverne)
+        PlantGrass(root, "Herbe_Morte_Touffes", Rect.MinMaxRect(C.x - 34f, C.z - 25f, C.x + 42f, C.z + 25f), ReplicaGround, Mat("Herbe_Morte", new Color(0.16f, 0.15f, 0.11f)),
+            GrassMat("Herbe_Morte_Touffes", new Color(0.05f, 0.045f, 0.035f), new Color(0.24f, 0.22f, 0.16f), new Color(0.32f, 0.3f, 0.24f), 0.5f, 0f),
+            0.5f, 2, 0.2f);
 
         var spawn = new GameObject("Arrivee_-10").transform;
         spawn.SetParent(root, false);

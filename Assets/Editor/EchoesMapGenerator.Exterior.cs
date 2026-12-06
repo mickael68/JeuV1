@@ -239,6 +239,11 @@ public static partial class EchoesMapGenerator
         BuildPark(ext, X, gy); // chemins, bancs, mini-lac, pique-nique, arbres, massifs
         BuildParking(ext, X, gy); // petit parking devant le portail
 
+        // Herbe sur toute la pelouse (pas sur les allées, le parking, sous les bancs…)
+        PlantGrass(ext, "Herbe", Rect.MinMaxRect(-GroundX, GroundZ0, GroundX, GroundZ1), gy, Mat("Exterieur_Herbe", Color.white),
+            GrassMat("Herbe_Touffes", new Color(0.08f, 0.12f, 0.05f), new Color(0.32f, 0.42f, 0.17f), new Color(0.45f, 0.4f, 0.22f), 0.22f, 0.12f),
+            0.45f, 3, 0.26f);
+
         // 7) Décor lointain : collines boisées, petite ville
         BuildBackdrop(X);
     }
