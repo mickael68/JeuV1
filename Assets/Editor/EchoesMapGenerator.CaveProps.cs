@@ -38,8 +38,10 @@ public static partial class EchoesMapGenerator
         {
             var bc = go.AddComponent<BoxCollider>();
             bc.center = go.transform.InverseTransformPoint(b.center);
-            var s = go.transform.lossyScale;
-            bc.size = new Vector3(b.size.x / s.x, b.size.y / s.y, b.size.z / s.z) * 0.85f;
+            // Taille du monde ramenée dans les axes de l'objet (beaucoup de modèles sont couchés dans leur fichier :
+            // sans ça, la hauteur devenait la profondeur et la boîte formait un mur invisible)
+            var ls = go.transform.InverseTransformVector(b.size);
+            bc.size = new Vector3(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z)) * 0.85f;
         }
         return go;
     }

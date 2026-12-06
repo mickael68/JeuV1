@@ -338,8 +338,9 @@ public static partial class EchoesMapGenerator
             foreach (var cx in new[] { r.xMin + 3.5f, r.center.x, r.xMax - 3.5f })
             {
                 var c = new Vector3(cx + Rand(-0.3f, 0.3f), gy, cz + Rand(-0.3f, 0.3f));
-                var t = CaveProp(P, "wooden_picnic_table", c, Rand(-8f, 8f), F(2.0f, 0.8f, 1.7f, 0f), true);
-                if (t != null) AddSeat(t, 0.45f, 0f, new Vector3(0f, 0f, -0.6f), "S'asseoir à la table");
+                float yaw = Rand(-8f, 8f);
+                var t = CaveProp(P, "wooden_picnic_table", c, yaw, F(3.6f, 0.82f, 3.6f, 0f), true);   // la hauteur décide : plateau à hauteur réelle (~0,8 m)
+                if (t != null) PicnicSeat(t, yaw);
             }
         Model(P, KFurniture + "trashcan", new Vector3(r.xMax - 0.6f, gy, r.center.y), 0f, new Vector3(0.45f, 0.8f, 0.45f), wood);
         Model(P, KFurniture + "trashcan", new Vector3(r.xMin + 0.6f, gy, r.center.y), 0f, new Vector3(0.45f, 0.8f, 0.45f), wood);
@@ -351,6 +352,50 @@ public static partial class EchoesMapGenerator
 
     /// Barrière rustique en bois tout autour de l'aire (barbecue compris), ouverte face à l'allée qui vient de la boucle.
     /// Poteaux tous les 2 m environ, deux lisses ; le bois a vécu : poteaux un peu penchés, une lisse tombée de temps en temps.
+    /// Assise d'une table de pique-nique, lue dans le maillage : le plateau est étroit dans l'axe des bancs,
+    /// les bancs sont les points les plus écartés de cet axe sous le plateau. Assis au milieu d'un banc, face à la table.
+    static void PicnicSeat(GameObject t, float yaw)
+    {
+        if (!TryBounds(t, out var b)) return;
+        var rot = Quaternion.Euler(0f, yaw, 0f);
+        var inv = Quaternion.Inverse(rot);
+        var pts = new List<Vector3>();   // sommets dans le repère de la table (x, z tournés de -yaw), relatifs au centre au sol
+        foreach (var mf in t.GetComponentsInChildren<MeshFilter>())
+        {
+            if (mf.sharedMesh == null) continue;
+            foreach (var v in mf.sharedMesh.vertices)
+            {
+                var w = mf.transform.TransformPoint(v);
+                var l = inv * (w - new Vector3(b.center.x, b.min.y, b.center.z));
+                pts.Add(l);
+            }
+        }
+        if (pts.Count == 0) return;
+        float h = b.size.y;
+        // Étendue du plateau (le quart du haut) sur x et z
+        float topX = 0f, topZ = 0f;
+        foreach (var p in pts) if (p.y > h * 0.85f) { topX = Mathf.Max(topX, Mathf.Abs(p.x)); topZ = Mathf.Max(topZ, Mathf.Abs(p.z)); }
+        bool benchOnX = topX < topZ;   // le plateau est étroit en x → les bancs sont de part et d'autre en x
+        float topHalf = benchOnX ? topX : topZ;
+        // Banc : sommets hors du plateau (au-delà de son bord), sous le plateau
+        float far = 0f, seatY = 0f;
+        foreach (var p in pts)
+        {
+            float a = Mathf.Abs(benchOnX ? p.x : p.z);
+            if (a > topHalf + 0.05f && p.y < h * 0.8f) { far = Mathf.Max(far, a); seatY = Mathf.Max(seatY, p.y); }
+        }
+        if (far <= 0f) { far = topHalf + 0.35f; seatY = h * 0.55f; }
+        float dist = (topHalf + far) * 0.5f;   // milieu du banc
+        var local = benchOnX ? new Vector3(-dist, 0f, 0f) : new Vector3(0f, 0f, -dist);
+        float face = yaw + (benchOnX ? 90f : 0f);   // regarde vers le centre de la table
+        var col = t.GetComponentInChildren<Collider>();
+        float floor = col != null ? col.bounds.min.y : b.min.y;   // Seat compte la hauteur depuis le bas du collider
+        var colC = col != null ? col.bounds.center : b.center;
+        var target = new Vector3(b.center.x, 0f, b.center.z) + rot * local;
+        var off = new Vector3(target.x - colC.x, 0f, target.z - colC.z);
+        AddSeat(t, b.min.y + seatY + 0.02f - floor, face, off, "S'asseoir à la table");
+    }
+
     static void PicnicFence(Transform root, Rect r, float gy)
     {
         var wood = Mat("Barriere_Bois", new Color(0.45f, 0.36f, 0.27f));

@@ -274,6 +274,10 @@ public static partial class EchoesMapGenerator
             cc.radius = 0.12f / Mathf.Max(0.01f, lamp.transform.lossyScale.x);
             cc.height = 3.5f / Mathf.Max(0.01f, lamp.transform.lossyScale.y);
             cc.center = lamp.transform.InverseTransformPoint(foot + Vector3.up * 1.75f);
+            // Le modèle est couché dans son fichier (racine tournée de -90°) : la capsule suit l'axe local qui pointe vers le haut,
+            // sinon elle reste à l'horizontale et fait un mur invisible de 3,5 m
+            var up = lamp.transform.InverseTransformDirection(Vector3.up);
+            cc.direction = Mathf.Abs(up.x) > Mathf.Abs(up.y) && Mathf.Abs(up.x) > Mathf.Abs(up.z) ? 0 : Mathf.Abs(up.y) >= Mathf.Abs(up.z) ? 1 : 2;
         }
         else Cylinder(X.props, "Lampadaire", foot + Vector3.up * 1.75f, 0.06f, 3.5f, Quaternion.identity, Mat("Grille_Metal", new Color(0.18f, 0.18f, 0.2f), 0.5f), true);
         var l = PointLight(X, new Vector3(foot.x, top, foot.z), 11f, X.props);
