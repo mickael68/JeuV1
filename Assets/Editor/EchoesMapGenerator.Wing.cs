@@ -47,6 +47,36 @@ public static partial class EchoesMapGenerator
     static Vector3 F(float w, float h, float d, float yaw) =>
         Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad)) > 0.7f ? new Vector3(d, h, w) : new Vector3(w, h, d);
 
+    /// Bloc de boîtes aux lettres en métal contre un mur ouest (face vers +x), coin bas-sud en "at" :
+    /// caisson anthracite, puis par boîte une porte, une fente, une étiquette de nom et une serrure ; quelques lettres dépassent.
+    static void MailboxBank(LevelDef L, Vector3 at, int cols, int rows)
+    {
+        const float w = 0.34f, h = 0.3f, depth = 0.24f, gap = 0.012f;
+        var parent = new GameObject("Boites_Aux_Lettres").transform;
+        parent.SetParent(L.props, false);
+        var body = Mat("Boite_Lettres_Caisson", new Color(0.2f, 0.21f, 0.22f), 0.45f);
+        var door = Mat("Boite_Lettres_Porte", new Color(0.42f, 0.44f, 0.45f), 0.6f);
+        var slot = Mat("Boite_Lettres_Fente", new Color(0.02f, 0.02f, 0.02f), 0.1f);
+        var label = Mat("Boite_Lettres_Etiquette", new Color(0.86f, 0.83f, 0.74f), 0.15f);
+        var brass = Mat("Boite_Lettres_Serrure", new Color(0.62f, 0.5f, 0.28f), 0.75f);
+        var paper = Mat("Boite_Lettres_Lettre", new Color(0.9f, 0.88f, 0.82f), 0.1f);
+        float W = cols * w, H = rows * h;
+        Cube(parent, "Caisson", new Vector3(at.x + depth * 0.5f, at.y + H * 0.5f, at.z + W * 0.5f), new Vector3(depth, H + 0.04f, W + 0.04f), Quaternion.identity, body, true, -1);
+        float fx = at.x + depth;   // façade
+        var lockRot = Quaternion.Euler(0f, 0f, 90f);
+        for (int i = 0; i < cols; i++)
+            for (int j = 0; j < rows; j++)
+            {
+                float cz = at.z + (i + 0.5f) * w, cy = at.y + (j + 0.5f) * h;
+                Cube(parent, "Porte", new Vector3(fx + 0.006f, cy, cz), new Vector3(0.012f, h - gap, w - gap), Quaternion.identity, door, false, -1);
+                Cube(parent, "Fente", new Vector3(fx + 0.013f, cy + h * 0.28f, cz), new Vector3(0.004f, 0.022f, w * 0.6f), Quaternion.identity, slot, false, -1);
+                Cube(parent, "Etiquette", new Vector3(fx + 0.013f, cy + 0.02f, cz - w * 0.12f), new Vector3(0.003f, 0.032f, w * 0.42f), Quaternion.identity, label, false, -1);
+                Cylinder(parent, "Serrure", new Vector3(fx + 0.016f, cy - h * 0.22f, cz + w * 0.3f), 0.011f, 0.008f, lockRot, brass, false);
+                if (Rand(0f, 1f) < 0.15f)   // courrier jamais relevé
+                    Cube(parent, "Lettre", new Vector3(fx + 0.03f, cy + h * 0.28f - 0.004f, cz + Rand(-0.03f, 0.03f)), new Vector3(0.05f, 0.003f, w * 0.48f), Quaternion.Euler(0f, 0f, -12f), paper, false, -1);
+            }
+    }
+
     // ───────────────────────── Structure ─────────────────────────
 
     static void BuildWing(LevelDef L)
@@ -732,10 +762,7 @@ public static partial class EchoesMapGenerator
         CaveProp(L, "clipboard", new Vector3(mid - 0.6f, y + 1.08f, cz - 0.1f), Rand(160f, 200f), new Vector3(0.25f, 0.04f, 0.33f));
         BuildReceptionist(L, new Vector3(mid, y, cz - 0.85f));
         Piece(L, MP("Closets", "Closet04", "Closet09"), KFurniture + "bookcaseClosedWide", new Vector3(r.center.x, y, r.yMin + 0.35f), 0f, F(1.8f, 2.1f, 0.55f, 0f), mp);
-        var box = Mat("Casier_Courrier", new Color(0.55f, 0.5f, 0.42f), 0.4f);
-        for (int i = 0; i < 6; i++)                    // casiers à courrier (mur ouest)
-            for (int j = 0; j < 4; j++)
-                Cube(L.props, "Casier_Courrier", new Vector3(r.xMin + 0.18f, y + 1.1f + j * 0.28f, r.yMin + 1.6f + i * 0.34f), new Vector3(0.14f, 0.26f, 0.32f), Quaternion.identity, box, false, -1);
+        MailboxBank(L, new Vector3(r.xMin + 0.1f, y + 0.85f, r.yMin + 1.43f), 6, 4);   // boîtes aux lettres des résidents (mur ouest)
         Cube(L.props, "Tableau_Cles", new Vector3(r.xMax - 0.14f, y + 1.6f, r.center.y - 0.5f), new Vector3(0.06f, 0.6f, 0.5f), Quaternion.identity, Mat("Bois_Clair", new Color(0.62f, 0.5f, 0.36f), 0.3f), false, -1);
         CaveProp(L, "wall_clock", new Vector3(r.center.x, y + 2.45f, r.yMin + 0.12f), 0f, new Vector3(0.3f, 0.3f, 0.1f));
         CaveProp(L, "potted_plant_01", new Vector3(r.xMin + 0.5f, y, cz - 0.9f), 0f, new Vector3(0.6f, 1.2f, 0.6f));
