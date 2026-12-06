@@ -43,7 +43,7 @@ public class InteractionManager : MonoBehaviour
         {
             if (interactionLabel != null)
             {
-                interactionLabel.text = $"[{KeyBindings.KeyName(KeyBindings.Get(GameAction.Interact))}] Se lever";
+                interactionLabel.text = $"[{KeyBindings.KeyName(KeyBindings.Get(GameAction.Interact))}] {(player.IsHidden ? "Sortir du casier" : "Se lever")}";
                 interactionLabel.gameObject.SetActive(true);
             }
             if (KeyBindings.Down(GameAction.Interact)) player.StandUp();

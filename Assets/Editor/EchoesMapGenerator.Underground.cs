@@ -311,8 +311,19 @@ public static partial class EchoesMapGenerator
                 door.transform.RotateAround(front - along * (w * 0.5f - 0.015f), Vector3.up, -Rand(35f, 110f)); // s'ouvre vers le couloir
                 continue;
             }
+            var hide = new List<Renderer> { door.GetComponent<Renderer>() };
             for (int s = 0; s < 3; s++) // fentes d'aération
-                Cube(root, "Fente", front + inward * 0.012f + Vector3.up * (h - 0.25f - s * 0.05f), new Vector3((w - 0.03f) * 0.55f, 0.014f, 0.004f), rot, dark, false, -1);
+                hide.Add(Cube(root, "Fente", front + inward * 0.012f + Vector3.up * (h - 0.25f - s * 0.05f), new Vector3((w - 0.03f) * 0.55f, 0.014f, 0.004f), rot, dark, false, -1).GetComponent<Renderer>());
+            // Porte fermée : on peut se cacher dedans (le collider de la porte reçoit l'interaction)
+            door.AddComponent<BoxCollider>();
+            door.layer = _layerFurniture;
+            var hl = door.AddComponent<HidingLocker>();
+            hl.hinge = front - along * (w * 0.5f - 0.015f);
+            hl.hidePoint = new Vector3(lc.x, wallFace.y, lc.z);
+            hl.facingYaw = rot.eulerAngles.y;
+            hl.hideWhileInside = hide.ToArray();
+            hl.creakClip = SndDoorCreak;
+            foreach (var r in hide) NonStatic(r.gameObject);
         }
     }
 

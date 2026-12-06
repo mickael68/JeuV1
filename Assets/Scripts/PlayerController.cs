@@ -81,6 +81,10 @@ public class PlayerController : MonoBehaviour
     // ── Assis (chaises, lits) ──
     public static PlayerController Instance { get; private set; }
     public bool IsSeated { get; private set; }
+    /// Casier dans lequel le joueur est caché (null sinon). Caché = assis, sans déplacement, regard limité.
+    public HidingLocker HiddenIn { get; private set; }
+    public bool IsHidden => HiddenIn != null;
+    private float _hideYaw;
     private const float SeatedEyeHeight = 0.75f; // yeux au-dessus de l'assise
     private Vector3 _standPosition;
     private int _seatFrame = -1;
@@ -115,6 +119,27 @@ public class PlayerController : MonoBehaviour
         _camera.transform.localPosition = cam;
     }
 
+    /// Se cacher dans un casier : debout dedans, face aux fentes, la porte refermée derrière soi.
+    public void HideIn(HidingLocker locker)
+    {
+        if (IsSeated || locker == null) return;
+        _standPosition = locker.ExitPoint;
+        _controller.enabled = false;
+        _isCrouching = false;
+        IsSeated = true;
+        HiddenIn = locker;
+        _seatFrame = Time.frameCount;
+        _velocity = Vector3.zero;
+        _hideYaw = locker.FacingYaw;
+        transform.SetPositionAndRotation(locker.HidePoint, Quaternion.Euler(0f, _hideYaw, 0f));
+        _rotationX = 0f;
+        _defaultCameraY = _standCameraY;
+        var cam = _camera.transform.localPosition;
+        cam.y = _standCameraY;
+        _camera.transform.localPosition = cam;
+        locker.OnPlayerEnter();
+    }
+
     /// Déplace le joueur instantanément (pièges, chutes). Garde l'accroupissement en cours.
     public void Teleport(Vector3 position, Quaternion rotation)
     {
@@ -131,6 +156,12 @@ public class PlayerController : MonoBehaviour
     {
         if (!IsSeated || Time.frameCount == _seatFrame) return;
         IsSeated = false;
+        if (HiddenIn != null)
+        {
+            var locker = HiddenIn;
+            HiddenIn = null;
+            locker.OnPlayerExit();
+        }
         transform.position = _standPosition;
         _controller.enabled = true;
         _defaultCameraY = _standCameraY;
@@ -280,10 +311,15 @@ public class PlayerController : MonoBehaviour
 
         // Rotation horizontale du corps
         transform.Rotate(Vector3.up * mouseX);
+        if (IsHidden) // dans un casier : on ne regarde que par les fentes
+        {
+            float d = Mathf.Clamp(Mathf.DeltaAngle(_hideYaw, transform.eulerAngles.y), -35f, 35f);
+            transform.rotation = Quaternion.Euler(0f, _hideYaw + d, 0f);
+        }
 
         // Rotation verticale de la caméra (clampée)
         _rotationX -= mouseY;
-        _rotationX = Mathf.Clamp(_rotationX, -90f, 90f);
+        _rotationX = Mathf.Clamp(_rotationX, IsHidden ? -20f : -90f, IsHidden ? 25f : 90f);
         _camera.transform.localRotation = Quaternion.Euler(_rotationX, 0f, 0f);
     }
 
