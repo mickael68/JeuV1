@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Lit
+    second: {fileID: 2100000, guid: e41b447feaa9d6b4b8ea9e568dd429be, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: flood_lights
     second: {fileID: 2100000, guid: fcf97adfde5da6f43b67b3c9d8b29dd8, type: 2}
   - first:

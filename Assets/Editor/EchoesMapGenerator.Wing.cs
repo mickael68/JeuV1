@@ -104,12 +104,17 @@ public static partial class EchoesMapGenerator
             Cube(root, "Vitre_Passerelle", new Vector3(x, y0 + 1.675f, bridgeWin.c), new Vector3(0.02f, 1.65f, bridgeWin.w), Quaternion.identity, glass, true, _layerWalls)
                 .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         CeilingLight(L, root, new Vector3(2f, y1, 8.3f), 6f);
+        if (L.number == 1)
+        {
+            CaveView(L, "Vue_Passerelle_Aile", new Vector3(2f, y0, 8.5f), new Vector3(2.6f, y0 + 1.2f, 13f));
+            CaveView(L, "Vue_Passerelle_Sol", new Vector3(2.2f, y0, 12.6f), new Vector3(3.3f, y0, 11.2f));
+        }
 
         // Murs extérieurs de l'aile (côté intérieur), avec fenêtres
         WallAlongZ(root, "Mur_Aile_Ouest", WX0, WZ0, WZ1, y0, y1, mw, WingWinHoles(L, WingWestWinZ));
         WallAlongZ(root, "Mur_Aile_Est", WX1, WZ0, WZ1, y0, y1, mw, WingWinHoles(L, WingEastWinZ));
         WallAlongX(root, "Mur_Aile_Nord", WZ1, WX0, WX1, y0, y1, mw, WingWinHoles(L, WingNorthWinX));
-        var southHoles = new List<Hole>(WingWinHoles(L, WingSouthWinX)) { new Hole(2f, WCx1 - WCx0 - 0.2f, y0, y0 + DoorH + 0.2f) };
+        var southHoles = new List<Hole>(WingWinHoles(L, WingSouthWinX)) { new Hole(2f, WCx1 - WCx0 + Wall, y0, y0 + DoorH + 0.2f) };   // jusqu'aux faces extérieures : sinon le bout du mur affleure les murs de la passerelle et scintille
         WallAlongX(root, "Mur_Aile_Sud", WZ0, WX0, WX1, y0, y1, mw, southHoles.ToArray());
         BuildWingWindows(L, root);
 

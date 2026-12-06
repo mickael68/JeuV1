@@ -66,7 +66,9 @@ public static partial class EchoesMapGenerator
         var curb = Mat("Facade_Bandeau", new Color(0.82f, 0.8f, 0.75f));
 
         // Cour intérieure pavée
-        PavedMesh(root, "Cour_Pavee", new List<Rect> { Rect.MinMaxRect(WX0, CorrN + RoomDepth + 0.3f, WX1, WZ0 - 0.3f) }, gy + 0.03f, paving);
+        // La cour de part et d'autre de la passerelle (sinon les pavés recouvrent le parquet à l'intérieur)
+        float cz0 = CorrN + RoomDepth + 0.3f, cz1 = WZ0 - 0.3f;
+        PavedMesh(root, "Cour_Pavee", new List<Rect> { Rect.MinMaxRect(WX0, cz0, WCx0 - Wall * 0.5f, cz1), Rect.MinMaxRect(WCx1 + Wall * 0.5f, cz0, WX1, cz1) }, gy + 0.03f, paving);
 
         // 2) Bancs, lampadaires, poubelles le long de la boucle (côté extérieur)
         int benches = 0;

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Lit
+    second: {fileID: 2100000, guid: 08385640de19fab428d43efe5402c05f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: desk_lamp_arm_01
     second: {fileID: 2100000, guid: b363c86c4bbe904449dafda6fdab0720, type: 2}
   - first:

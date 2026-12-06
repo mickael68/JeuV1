@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: CoffeeCart_01_mugs
+    second: {fileID: 2100000, guid: b3d569c717416864ebc4c626ef5e518a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: CoffeeCart_01_props
     second: {fileID: 2100000, guid: 58dc2973d7555e841bceb9c08101ae8b, type: 2}
   materials:
