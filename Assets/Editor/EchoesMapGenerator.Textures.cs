@@ -100,6 +100,7 @@ public static partial class EchoesMapGenerator
         // Chambre du joueur : tapis à carreaux, rideaux en satin
         ["Tapis_Chambre"] = new Surface("fabric_pattern_07", 0.9f, G(0.95f)),
         ["Rideau"] = new Surface("crepe_satin", 1.2f, T(1f, 0.95f, 0.88f)),
+        ["Tapis_Porte"] = new Surface("dirty_carpet", 0.5f, T(0.62f, 0.5f, 0.38f)),   // paillasson brun, usé
         // Sous-sol 0 (plateau de tournage) : contreplaqué des décors, tasseaux, sol béton lisse, loge
         ["Contreplaque"] = new Surface("plywood", 1.2f, G(0.95f)),
         ["Tasseau"] = new Surface("plywood", 0.6f, T(0.85f, 0.75f, 0.6f)),

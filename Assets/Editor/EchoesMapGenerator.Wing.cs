@@ -236,6 +236,7 @@ public static partial class EchoesMapGenerator
         var door = BuildDoor(DoorsRoot(L), name, new Vector3(WCx1, L.y + 0.01f, z - 0.55f + 0.02f), -90f, 1.06f, DoorH - 0.12f, m, label);
         door.displayName = label;
         door.openClip = SndDoorOpen;
+        DoorMat(L, new Vector3(WCx1, L.y, z), Vector3.left, 1.1f);   // côté couloir
         if (!staff) return;
         door.locked = true;
         door.requiredKeyId = StaffKey;

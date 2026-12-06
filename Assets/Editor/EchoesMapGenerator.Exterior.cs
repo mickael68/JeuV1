@@ -57,6 +57,17 @@ public static partial class EchoesMapGenerator
         return door;
     }
 
+    /// Tapis devant une porte : "wallCenter" = milieu de la baie au niveau du sol, "outward" = côté où il est posé.
+    static void DoorMat(LevelDef L, Vector3 wallCenter, Vector3 outward, float doorWidth)
+    {
+        var m = Mat("Tapis_Porte", new Color(0.32f, 0.25f, 0.18f));
+        float w = Mathf.Min(doorWidth * 0.85f, 1.3f), d = 0.55f;
+        var c = wallCenter + outward * (Wall * 0.5f + 0.06f + d * 0.5f) + Vector3.up * 0.006f;
+        var rot = Quaternion.LookRotation(outward) * Quaternion.Euler(0f, Rand(-4f, 4f), 0f);
+        var mat = Cube(L.props, "Tapis_Porte", c, new Vector3(w, 0.012f, d), rot, m, false, -1);
+        mat.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
     /// Porte d'un studio (ouverture dans le mur du couloir, plan z = zWall).
     static void BuildStudioDoor(LevelDef L, float cx, float doorW, float zWall, int index, bool north)
     {
@@ -65,6 +76,8 @@ public static partial class EchoesMapGenerator
         float w = doorW - 0.04f, h = DoorH - 0.1f - 0.02f;
         var door = BuildDoor(DoorsRoot(L), $"Porte_Studio_{(north ? "N" : "S")}{index + 1}",
             new Vector3(cx - doorW * 0.5f + 0.02f, L.y + 0.01f, zWall), 0f, w, h, m, "la porte du studio");
+
+        DoorMat(L, new Vector3(cx, L.y, zWall), north ? Vector3.back : Vector3.forward, doorW);   // côté couloir
 
         // Résidence inversée : certaines portes sont entrouvertes
         if (inverted && _rng.NextDouble() < 0.4)
@@ -78,6 +91,8 @@ public static partial class EchoesMapGenerator
         var door = BuildDoor(DoorsRoot(L), "Porte_Sortie_Exterieur",
             new Vector3(HalfX, L.y + 0.01f, ExitZ - ExitW * 0.5f + 0.02f), -90f, ExitW - 0.04f, DoorH - 0.02f, m, "la porte de sortie");
         door.openAngle = 95f;
+        DoorMat(L, new Vector3(HalfX + 0.25f, L.y + 0.04f, ExitZ), Vector3.right, ExitW);    // dehors, sur le perron
+        DoorMat(L, new Vector3(HalfX, L.y, ExitZ), Vector3.left, ExitW);                     // dedans
         Marker(L, "Sortie_Exterieur", new Vector3(HalfX - 1.2f, L.y, ExitZ), Color.green);
     }
 
