@@ -25,7 +25,7 @@ public static partial class EchoesMapGenerator
         { -1, new WebProfile { corners = 90,  floorCorners = 25, edges = 40, strands = 45, full = 4,  dirty = 0.15f, deep = 0.35f } },
         { -2, new WebProfile { corners = 140, floorCorners = 45, edges = 70, strands = 80, full = 10, dirty = 0.5f,  deep = 0.7f } },
     };
-    static readonly WebProfile DuctWebs = new WebProfile { corners = 220, floorCorners = 60, edges = 100, strands = 140, full = 25, dirty = 0.7f, deep = 1f, duct = true };
+    static readonly WebProfile DuctWebs = new WebProfile { corners = 220, floorCorners = 60, edges = 35, strands = 140, full = 25, dirty = 0.7f, deep = 1f, duct = true };
 
     static (Vector3, Vector3)? _webView, _fullWebView;
     static int[] _webCount;   // coins, coins au sol, bords, lambeaux, pleines
@@ -162,7 +162,7 @@ public static partial class EchoesMapGenerator
             if (!Hit(p, dir, reach, out var w) || Vector3.Dot(w.normal, -dir) < 0.9f) continue;
             var n = -dir; var along = Vector3.Cross(n, Vector3.up).normalized;
             var e = new Vector3(w.point.x, up.point.y, w.point.z);   // l'arête
-            float d = duct ? Rand(0.1f, 0.2f) : Rand(0.15f, 0.3f + 0.15f * P.deep);
+            float d = duct ? Rand(0.06f, 0.12f) : Rand(0.15f, 0.3f + 0.15f * P.deep);
             float a = duct ? Rand(0.25f, 0.5f) : Rand(0.3f, 0.7f + 0.3f * P.deep);
             // le mur monte jusqu'au plafond et se prolonge sur toute la largeur de la nappe
             bool ok = true;
@@ -267,7 +267,7 @@ public static partial class EchoesMapGenerator
         if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, path); }
         mat.shader = shader;
         mat.SetTexture("_BaseMap", tex);
-        mat.SetColor("_BaseColor", new Color(0.85f, 0.85f, 0.82f, 0.9f));
+        mat.SetColor("_BaseColor", new Color(0.55f, 0.54f, 0.5f, 0.8f));   // soie grise et poussiéreuse : pas de reflets blancs qui passent pour des lampes
         mat.SetFloat("_Smoothness", 0f);
         // Sinon URP garde les reflets même là où la texture est transparente : la marque devient une vitre grise
         mat.SetFloat("_BlendModePreserveSpecular", 0f); mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");

@@ -66,7 +66,10 @@ public class DayNightCycle : MonoBehaviour
             float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.08f, 0.3f, elevation));
             sunLight.intensity = 1.2f * k;
             sunLight.color = Color.Lerp(new Color(1f, 0.55f, 0.3f), new Color(1f, 0.96f, 0.9f), Mathf.InverseLerp(0.05f, 0.45f, elevation));
-            sunLight.enabled = k > 0.01f;
+            // Sous terre, le soleil n'est arrêté que par son ombre, trop grossière aux arêtes : il fuit en dents de scie
+            // le long des parois (conduit d'aération). On l'éteint dès qu'on est sur un étage négatif.
+            bool underground = FloorZone.Current != null && FloorZone.Current.floorNumber < 0;
+            sunLight.enabled = k > 0.01f && !underground;
         }
 
         // 2) Entre quelles phases est-on, et à quel point ?

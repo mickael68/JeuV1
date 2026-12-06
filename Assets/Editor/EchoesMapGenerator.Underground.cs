@@ -92,8 +92,24 @@ public static partial class EchoesMapGenerator
                         WallPipe(parent, face, inward, along, 0.2f, L.h - 0.95f, 0.12f, endLo, endHi, pipeMat, PipeStyle.Industrial, cornerLo, cornerHi);
                         WallPipe(parent, face, inward, along, 0.12f, L.h - 1.3f, 0.06f, endLo, endHi, pipeMat, PipeStyle.Metal, cornerLo, cornerHi);
                         if (!roomBehind && !stairDoor && _rng.NextDouble() < 0.18) // coulure de rouille sous un raccord
-                            Cube(parent, "Coulure_Rouille", face + inward * 0.005f + Vector3.up * (L.h - 1.9f) + along * Rand(-1.2f, 1.2f),
-                                new Vector3(Rand(0.15f, 0.35f), Rand(0.9f, 1.6f), 0.01f), Quaternion.LookRotation(inward), Mat("Rouille_Coulure", new Color(0.22f, 0.11f, 0.05f), 0.4f), false, -1);
+                        {
+                            var drip = MarkMat($"Rouille_Coulure_{_rng.Next(3) + 1}");
+                            if (drip != null)
+                            {
+                                // décalque transparent juste devant le mur, qui part du tuyau et coule vers le bas
+                                float dh = Rand(0.9f, 1.6f);
+                                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                                q.name = "Coulure_Rouille";
+                                Object.DestroyImmediate(q.GetComponent<Collider>());
+                                q.transform.SetParent(parent, false);
+                                q.transform.SetPositionAndRotation(face + inward * 0.012f + Vector3.up * (L.h - 1.0f - dh * 0.5f) + along * Rand(-1.2f, 1.2f),
+                                    Quaternion.LookRotation(-inward));
+                                q.transform.localScale = new Vector3(dh / 3f, dh, 1f);
+                                var qr = q.GetComponent<MeshRenderer>();
+                                qr.sharedMaterial = drip;
+                                qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            }
+                        }
                     }
                     else
                     {

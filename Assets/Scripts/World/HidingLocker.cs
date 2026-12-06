@@ -55,12 +55,26 @@ public class HidingLocker : MonoBehaviour, IInteractable
         else if (!p.IsSeated) p.HideIn(this);
     }
 
+    private Vector3 _slitPoint;   // centre des fentes, dans le monde : là où le masque reste accroché
+
     public void OnPlayerEnter()
     {
         PlayerHidden = true;
         Current = this;
         Swing(false);
+        var cam = Camera.main;
+        _slitPoint = (cam != null ? cam.transform.position : hidePoint + Vector3.up * 1.6f)
+                     + Quaternion.Euler(0f, facingYaw, 0f) * Vector3.forward * 0.4f;
         SlitOverlay.Show(true);
+        LateUpdate();
+    }
+
+    /// Le masque suit la porte, pas la tête : quand on tourne la tête, les fentes glissent dans le champ de vision.
+    private void LateUpdate()
+    {
+        if (Current != this) return;
+        var cam = Camera.main;
+        if (cam != null) SlitOverlay.Follow(cam.WorldToViewportPoint(_slitPoint));
     }
 
     public void OnPlayerExit()
@@ -126,6 +140,14 @@ public class HidingLocker : MonoBehaviour, IInteractable
     private static class SlitOverlay
     {
         private static GameObject _root;
+        private static RectTransform _mask;
+
+        /// Place le centre des fentes sur ce point de l'écran (0..1).
+        public static void Follow(Vector3 viewport)
+        {
+            if (_mask == null || viewport.z <= 0f) return;
+            _mask.anchoredPosition = new Vector2((viewport.x - 0.5f) * Screen.width, (viewport.y - 0.5f) * Screen.height);
+        }
 
         public static void Show(bool on)
         {
@@ -140,8 +162,14 @@ public class HidingLocker : MonoBehaviour, IInteractable
             var canvas = _root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = -10; // sous l'interface (barre d'objets, textes)
+            // Masque trois fois plus grand que l'écran, centré : il peut glisser sans laisser voir ses bords
+            var mask = new GameObject("Masque", typeof(RectTransform));
+            mask.transform.SetParent(_root.transform, false);
+            _mask = (RectTransform)mask.transform;
+            _mask.anchorMin = new Vector2(-1f, -1f); _mask.anchorMax = new Vector2(2f, 2f);
+            _mask.offsetMin = _mask.offsetMax = Vector2.zero;
             // Fentes : bandes de 6 % de haut, séparées de bandes noires ; tout le reste est noir
-            float[] slits = { 0.42f, 0.5f, 0.58f };
+            float[] slits = { 0.42f, 0.5f, 0.58f };   // centrées sur 0,5 : le point suivi
             const float h = 0.055f, x0 = 0.24f, x1 = 0.76f;
             float prev = 0f;
             foreach (var c in slits)
@@ -152,14 +180,17 @@ public class HidingLocker : MonoBehaviour, IInteractable
                 prev = c + h * 0.5f;
             }
             Band(prev, 1f, 0f, 1f);
+            // Noir tout autour de l'écran d'origine (le masque déborde de chaque côté)
+            Band(-1f, 0f, -1f, 2f); Band(1f, 2f, -1f, 2f); Band(0f, 1f, -1f, 0f); Band(0f, 1f, 1f, 2f);
         }
 
         private static void Band(float y0, float y1, float x0, float x1)
         {
             var go = new GameObject("Bande", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(_root.transform, false);
+            go.transform.SetParent(_mask, false);
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = new Vector2(x0, y0); rt.anchorMax = new Vector2(x1, y1);
+            // coordonnées en fractions d'écran (0..1 = l'écran au repos), ramenées au masque de 3 × 3 écrans
+            rt.anchorMin = new Vector2((x0 + 1f) / 3f, (y0 + 1f) / 3f); rt.anchorMax = new Vector2((x1 + 1f) / 3f, (y1 + 1f) / 3f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             var img = go.GetComponent<Image>();
             img.color = new Color(0.01f, 0.01f, 0.01f, 0.985f);

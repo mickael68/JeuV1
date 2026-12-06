@@ -73,6 +73,22 @@ public class FloorZone : MonoBehaviour
         Debug.Log($"[FloorZone] Étage {floorNumber} : {displayName} (danger {dangerLevel})");
     }
 
+    // Sous terre, on ne voit jamais à plus de quelques centaines de mètres (la caverne du -10 fait 240 m).
+    // Garder les 2600 m du paysage extérieur rend le découpage en profondeur de Forward+ trop grossier :
+    // la lampe se fait rogner en dents de scie sur les surfaces proches (conduit d'aération).
+    private const float UndergroundFar = 400f;
+    private static float _far0 = -1f;
+    private static Camera _farCam;
+
+    private static void ApplyViewDistance(bool underground)
+    {
+        var cam = Camera.main;
+        if (cam == null) return;
+        if (cam != _farCam) { _farCam = cam; _far0 = cam.farClipPlane; }
+        float far = underground ? Mathf.Min(_far0, UndergroundFar) : _far0;
+        if (!Mathf.Approximately(cam.farClipPlane, far)) cam.farClipPlane = far;
+    }
+
     private void OnDisable()
     {
         if (Current == this) Current = null;
@@ -81,7 +97,9 @@ public class FloorZone : MonoBehaviour
     // LateUpdate : passe après DayNightCycle.Update, donc l'ambiance de l'étage gagne.
     private void LateUpdate()
     {
-        if (Current != this || !overrideAmbience) return;
+        if (Current != this) return;
+        ApplyViewDistance(floorNumber < 0);
+        if (!overrideAmbience) return;
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight = ambientColor;

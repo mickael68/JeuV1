@@ -544,18 +544,18 @@ public static partial class EchoesMapGenerator
 
         Vector3 C(int i, int j, float yy) => new Vector3(DuctX0 + (i + 0.5f) * DuctCell, yy, DuctZ0 + (j + 0.5f) * DuctCell);
 
-        // 3) Sols, plafonds (sauf sous la trappe : puits de chute), murs bas
-        for (int j = 0; j < DuctNJ; j++)
-        {
-            Box(go, "Conduit_Sol", new Vector3(DuctX0, fy - 0.15f, DuctZ0 + j * DuctCell), new Vector3(DuctX0 + DuctNI * DuctCell, fy, DuctZ0 + (j + 1) * DuctCell), m, _layerGround);
-            if (j == entry.y)
-            {
-                if (entry.x > 0) Box(go, "Conduit_Plafond", new Vector3(DuctX0, ty, DuctZ0 + j * DuctCell), new Vector3(DuctX0 + entry.x * DuctCell, ty + 0.15f, DuctZ0 + (j + 1) * DuctCell), m, _layerWalls);
-                if (entry.x < DuctNI - 1) Box(go, "Conduit_Plafond", new Vector3(DuctX0 + (entry.x + 1) * DuctCell, ty, DuctZ0 + j * DuctCell), new Vector3(DuctX0 + DuctNI * DuctCell, ty + 0.15f, DuctZ0 + (j + 1) * DuctCell), m, _layerWalls);
-            }
-            else Box(go, "Conduit_Plafond", new Vector3(DuctX0, ty, DuctZ0 + j * DuctCell), new Vector3(DuctX0 + DuctNI * DuctCell, ty + 0.15f, DuctZ0 + (j + 1) * DuctCell), m, _layerWalls);
-        }
-        const float t = 0.15f;
+        // 3) Sols, plafonds (sauf sous la trappe : puits de chute), murs bas.
+        // D'un seul tenant : des bandes posées bord à bord laissent des fissures d'un pixel le long des raccords,
+        // par où l'on voit l'extérieur éclairé — des points lumineux qui scintillent quand on bouge.
+        float zA = DuctZ0, zB = DuctZ0 + DuctNJ * DuctCell, xA = DuctX0, xB = DuctX0 + DuctNI * DuctCell;
+        float ze0 = DuctZ0 + entry.y * DuctCell, ze1 = ze0 + DuctCell, xe0 = DuctX0 + entry.x * DuctCell, xe1 = xe0 + DuctCell;
+        const float lap = 0.03f;   // recouvrement autour du puits, au-dessus du plafond (invisible d'en bas)
+        Box(go, "Conduit_Sol", new Vector3(xA, fy - 0.15f, zA), new Vector3(xB, fy, zB), m, _layerGround);
+        if (ze0 > zA) Box(go, "Conduit_Plafond", new Vector3(xA, ty, zA), new Vector3(xB, ty + 0.15f, ze0), m, _layerWalls);
+        if (ze1 < zB) Box(go, "Conduit_Plafond", new Vector3(xA, ty, ze1), new Vector3(xB, ty + 0.15f, zB), m, _layerWalls);
+        if (xe0 > xA) Box(go, "Conduit_Plafond", new Vector3(xA, ty + 0.001f, ze0 - lap), new Vector3(xe0, ty + 0.15f, ze1 + lap), m, _layerWalls);
+        if (xe1 < xB) Box(go, "Conduit_Plafond", new Vector3(xe1, ty + 0.001f, ze0 - lap), new Vector3(xB, ty + 0.15f, ze1 + lap), m, _layerWalls);
+        const float t = 0.15f, sink = 0.05f;   // parois enfoncées dans le sol et le plafond : pas de fissure à leur pied
         for (int j = 0; j <= DuctNJ; j++)
         {
             float z = DuctZ0 + j * DuctCell; int s = -1;
@@ -564,11 +564,11 @@ public static partial class EchoesMapGenerator
                 bool need = i < DuctNI && (j == 0 || j == DuctNJ || !north[i, j - 1]);
                 if (need && j == DuctNJ && i == exit.x) // ouverture vers le -3
                 {
-                    WallAlongXThin(go, z, DuctX0 + i * DuctCell, DuctX0 + (i + 1) * DuctCell, fy, ty, m, new Hole(C(i, j - 1, 0).x, 1.05f, fy, ty), t);
+                    WallAlongXThin(go, z, DuctX0 + i * DuctCell, DuctX0 + (i + 1) * DuctCell, fy - sink, ty + sink, m, new Hole(C(i, j - 1, 0).x, 1.05f, fy, ty), t);
                     need = false;
                 }
                 if (need && s < 0) s = i;
-                if (!need && s >= 0) { Box(go, "Conduit_Paroi", new Vector3(DuctX0 + s * DuctCell - t / 2, fy, z - t / 2), new Vector3(DuctX0 + i * DuctCell + t / 2, ty, z + t / 2), m, _layerWalls); s = -1; }
+                if (!need && s >= 0) { Box(go, "Conduit_Paroi", new Vector3(DuctX0 + s * DuctCell - t / 2, fy - sink, z - t / 2), new Vector3(DuctX0 + i * DuctCell + t / 2, ty + sink, z + t / 2), m, _layerWalls); s = -1; }
             }
         }
         for (int i = 0; i <= DuctNI; i++)
@@ -578,7 +578,7 @@ public static partial class EchoesMapGenerator
             {
                 bool need = j < DuctNJ && (i == 0 || i == DuctNI || !east[i - 1, j]);
                 if (need && s < 0) s = j;
-                if (!need && s >= 0) { Box(go, "Conduit_Paroi", new Vector3(x - t / 2, fy, DuctZ0 + s * DuctCell - t / 2), new Vector3(x + t / 2, ty, DuctZ0 + j * DuctCell + t / 2), m, _layerWalls); s = -1; }
+                if (!need && s >= 0) { Box(go, "Conduit_Paroi", new Vector3(x - t / 2, fy - sink, DuctZ0 + s * DuctCell - t / 2), new Vector3(x + t / 2, ty + sink, DuctZ0 + j * DuctCell + t / 2), m, _layerWalls); s = -1; }
             }
         }
 

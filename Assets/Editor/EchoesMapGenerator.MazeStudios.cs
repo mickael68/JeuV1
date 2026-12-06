@@ -265,8 +265,11 @@ public static partial class EchoesMapGenerator
 
         if (hanging) // décrochée : pivote autour d'une extrémité
         {
-            Vector3 end = ceiling + rot * Vector3.right * 0.6f;
-            root.transform.RotateAround(end, rot * Vector3.forward, Rand(25f, 55f) * (_rng.NextDouble() < 0.5 ? 1f : -1f));
+            // L'extrémité libre doit pendre vers le bas : avec le pivot côté +x, il faut un angle positif autour de z
+            // (un angle négatif la ferait remonter à travers le plafond, jusque dans l'étage du dessus).
+            float side = _rng.NextDouble() < 0.5 ? 1f : -1f;
+            Vector3 end = ceiling + rot * Vector3.right * (0.6f * side);
+            root.transform.RotateAround(end, rot * Vector3.forward, Rand(25f, 55f) * side);
         }
         NonStatic(root);
     }
