@@ -46,11 +46,13 @@ public static partial class EchoesMapGenerator
         "REGISTRE — STATION DE RELEVAGE\n\nLes pompes tournent en continu : à l'arrêt, le secteur est du collecteur est noyé en six heures.\nLe laboratoire vidange ses cuves dans le collecteur sans prévenir. L'eau est tiède et sent le métal.\n\nNote du 14 : grattements derrière le mur est du collecteur. Des rats, sans doute. Gros, les rats.",
         // 11 : quarantaine du laboratoire, devant la brèche
         "RAPPORT D'INCIDENT — QUARANTAINE\n\n04 h 20 : chambre 3 vide. Porte verrouillée, scellés intacts.\nLe mur sud est percé de l'intérieur. Outil retrouvé : une cuillère.\nLe sujet 7 a creusé pendant des semaines sans que personne ne l'entende.\n\nConsigne du directeur : condamner l'accès au bunker. Personne ne sort. Personne n'entre.",
+        // 12 : Sous-sol 0, sur la coiffeuse de la loge
+        "THE ECHOES BELOW — SCÈNE 1, PRISE 47\n\nINT. CHAMBRE DE L'ÉTUDIANT — NUIT\n\nL'étudiant soulève la trappe. Il ne sait pas qu'on le regarde.\nIl descend. Il descend toujours. Chaque étage est un peu moins vrai que le précédent.\n\nAu crayon rouge, dans la marge : « Il commence à se souvenir des prises précédentes. Tout effacer avant la 48. »",
     };
 
-    static string NoteTitle(int k) => k == 9 ? "Lambeau de blouse" : k == 10 ? "Registre de maintenance" : k == 11 ? "Rapport d'incident"
+    static string NoteTitle(int k) => k == 12 ? "Page de scénario" : k == 9 ? "Lambeau de blouse" : k == 10 ? "Registre de maintenance" : k == 11 ? "Rapport d'incident"
         : (k == 4 || k == 7 || k == 8) ? "Message griffonné" : "Document du bunker";
-    static string NoteDesc(int k) => k == 9 ? "Un morceau de blouse d'hôpital, couvert d'une écriture serrée, au crayon."
+    static string NoteDesc(int k) => k == 12 ? "Une page de script cornée, annotée au crayon rouge." : k == 9 ? "Un morceau de blouse d'hôpital, couvert d'une écriture serrée, au crayon."
         : k == 10 ? "Une fiche plastifiée, gondolée par l'humidité."
         : k == 4 ? "Un papier coincé sous une pierre, au bord du puits."
         : (k == 7 || k == 8) ? "Une page arrachée à un carnet d'expédition, tiède au toucher."

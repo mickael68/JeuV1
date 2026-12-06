@@ -85,9 +85,15 @@ public class PlayerController : MonoBehaviour
     private Vector3 _standPosition;
     private int _seatFrame = -1;
 
+    /// Point de départ de la partie (sa chambre) : la sortie du plateau du Sous-sol 0 y ramène.
+    public Vector3 SpawnPosition { get; private set; }
+    public Quaternion SpawnRotation { get; private set; }
+
     private void Awake()
     {
         Instance = this;
+        SpawnPosition = transform.position;
+        SpawnRotation = transform.rotation;
     }
 
     /// S'asseoir : le joueur est posé sur le point d'assise, ne se déplace plus, peut regarder autour.

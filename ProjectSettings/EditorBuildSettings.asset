@@ -56,6 +56,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Zones/Zone_Exterieur.unity
     guid: 4c63836b0cdd6bb4580840f9ed02b5a1
+  - enabled: 1
+    path: Assets/Scenes/Zones/Zone_Plateau_Sous-sol_0.unity
+    guid: 3d6673a19ed143e40b0fd01d7a59dbcf
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0

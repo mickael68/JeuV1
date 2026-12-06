@@ -218,7 +218,15 @@ public static partial class EchoesMapGenerator
             Exit(new Vector3(r0.min.x - 1.2f, y0, r0.max.z + 0.5f), new Vector3(r0.max.x + 1.2f, y1, r0.max.z + 1.2f));
         }
 
-        // Trappes : réplique → 1 → 2 → … → dernière → 1 (boucle)
+        // Sous-sol 0 : le plateau de tournage, au bout de la boucle (matériaux du sol et des murs de la vraie chambre)
+        Material floorMat = hf.collider != null && hf.collider.TryGetComponent<Renderer>(out var fr) ? fr.sharedMaterial : null;
+        Material wallMat = null;
+        foreach (var dir in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+            if (Physics.Raycast(new Vector3(room.center.x, floorY + 1.6f, room.center.z), dir, out var hw, 8f, ~0, NoTrig)
+                && hw.collider.TryGetComponent<Renderer>(out var wr) && hw.collider.GetComponent<Door>() == null) { wallMat = wr.sharedMaterial; break; }
+        var plateau = BuildPlateau(D, room, center, doors, singles, flesh, floorMat, wallMat);
+
+        // Trappes : réplique → 1 → 2 → … → dernière → 1 (boucle) ; la dernière finit par lâcher (3e fois) : Sous-sol 0
         var messages = new[] { "", "", "", "Tu as déjà vu cette pièce.", "Ce n'est pas ta chambre." };
         for (int k = 0; k <= LoopRooms; k++)
         {
@@ -232,6 +240,13 @@ public static partial class EchoesMapGenerator
             var td = go.AddComponent<LoopTrapdoor>();
             td.fromRoom = anchors[k]; td.toRoom = anchors[to];
             td.arrivalMessage = k == LoopRooms ? "Encore." : messages[to];
+            if (k == LoopRooms)
+            {
+                td.secretAfter = 3;
+                td.secretRoomPos = plateau;
+                td.secretRoomRot = Quaternion.identity;
+                td.secretMessage = "La chute dure plus longtemps, cette fois.";
+            }
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
         }
 

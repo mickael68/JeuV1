@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58287c0c60e9d954e8930160d209f6af, type: 3}
+  m_Name: note_labo_12
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  id: note_labo_12
+  displayName: "Page de sc\xE9nario"
+  description: "Une page de script corn\xE9e, annot\xE9e au crayon rouge."
+  kind: 2
+  model: {fileID: 1524080324605258679, guid: c49699c895fa4e6439f8f236ad7fa387, type: 3}
+  handSize: 0.2
+  stackable: 0
+  maxStack: 1
+  consumedOnUse: 0
+  keyId: 
+  noteText: "THE ECHOES BELOW \u2014 SC\xC8NE 1, PRISE 47\n\nINT. CHAMBRE DE L'\xC9TUDIANT
+    \u2014 NUIT\n\nL'\xE9tudiant soul\xE8ve la trappe. Il ne sait pas qu'on le regarde.\nIl
+    descend. Il descend toujours. Chaque \xE9tage est un peu moins vrai que le pr\xE9c\xE9dent.\n\nAu
+    crayon rouge, dans la marge : \xAB Il commence \xE0 se souvenir des prises pr\xE9c\xE9dentes.
+    Tout effacer avant la 48. \xBB"
+  batteryCharge: 1

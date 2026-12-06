@@ -41,6 +41,7 @@ public static class EchoesSceneSplit
     public static void Split(Transform root, Scene main)
     {
         EnsureFolder(ZoneFolder);
+        Physics.SyncTransforms();   // sinon les colliders déplacés/copiés gardent des bornes périmées (à l'origine)
         var blocks = root.Cast<Transform>().Where(b => !Kept(b)).ToList();
 
         // 1) Volumes d'étage (et leur point d'arrivée du mode dev) : dans Main, pour le mode dev et l'ambiance
@@ -202,7 +203,11 @@ public static class EchoesSceneSplit
         }
         // Débris minuscules (< 8 m³) : le joueur ne peut pas y être, pas de boîte (sinon ils feraient charger la zone à tort)
         clusters.RemoveAll(c => c.size.x * c.size.y * c.size.z < 8f);
-        foreach (var c in clusters) Debug.Log($"[Zones] {b.name} : morceau éloigné {c.min} → {c.max}");
+        foreach (var c in clusters)
+        {
+            var who = string.Join(", ", parts.Where(p => c.Intersects(p.Item1)).Take(3).Select(p => p.Item2.name));
+            Debug.Log($"[Zones] {b.name} : morceau éloigné {c.min} → {c.max} ({who})");
+        }
         extra = clusters.ToArray();
         return bounds;
     }
