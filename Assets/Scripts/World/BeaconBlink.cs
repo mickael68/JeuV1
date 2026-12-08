@@ -28,6 +28,7 @@ public class BeaconBlink : MonoBehaviour
         if (beaconLight != null) beaconLight.intensity = on ? _intensity : 0f;
         if (lamp != null)
         {
+            _mpb ??= new MaterialPropertyBlock();   // perdu après une recompilation en cours de jeu
             lamp.GetPropertyBlock(_mpb);
             _mpb.SetColor("_EmissionColor", on ? onColor * onEmission : onColor * 0.05f);
             lamp.SetPropertyBlock(_mpb);

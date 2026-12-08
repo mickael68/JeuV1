@@ -99,6 +99,8 @@ public static class EchoesSnapshot
             ("◆ Vue_Cuisine", "residence_cuisine", 1.6f, 12f),
             ("◆ Vue_Cour", "residence_cour", 1.6f, 0f),
             ("◆ Vue_Accueil", "residence_accueil", 1.6f, 8f),
+            ("◆ Vue_Surveillante", "residence_surveillante", 1.5f, 6f),
+            ("◆ Vue_Accueil_Claire", "residence_accueil_claire", 1.6f, 6f),
             ("◆ Vue_Passerelle_Aile", "residence_passerelle", 1.6f, 5f),
             ("◆ Vue_Passerelle_Sol", "residence_passerelle_sol", 1.6f, 40f),
             ("◆ Vue_Salle_De_Bains", "residence_salle_de_bains", 1.55f, 20f),

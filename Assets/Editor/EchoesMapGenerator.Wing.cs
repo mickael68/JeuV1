@@ -748,7 +748,7 @@ public static partial class EchoesMapGenerator
         var glass = GlassMat();
         float y = L.y, y1 = L.y + L.h;
         float cz = CorrS - 1.35f;                     // le comptoir : 1 m de passage devant, jusqu'à la porte du personnel
-        float x0 = r.xMin + 0.15f, x1 = r.xMax - 0.85f;
+        float x0 = r.xMin + 0.15f, x1 = r.xMax - 1.1f;   // passage de 0,9 m pour la porte du personnel (le joueur fait 0,6 m de large)
         Cube(L.props, "Comptoir_Accueil", new Vector3((x0 + x1) * 0.5f, y + 0.52f, cz), new Vector3(x1 - x0, 1.04f, 0.6f), Quaternion.identity, wood, true, _layerFurniture);
         Cube(L.props, "Comptoir_Plateau", new Vector3((x0 + x1) * 0.5f, y + 1.06f, cz + 0.05f), new Vector3(x1 - x0 + 0.04f, 0.04f, 0.72f), Quaternion.identity, top, true, _layerFurniture);
         // Vitre au-dessus du comptoir, avec passe-documents au milieu
@@ -779,9 +779,27 @@ public static partial class EchoesMapGenerator
         Marker(L, "Accueil", new Vector3(r.center.x, y, cz - 1f), Color.cyan);
     }
 
-    /// Surveillante assise derrière le comptoir (même silhouette que les surveillants en ronde).
+    /// Claire, responsable de l'accueil, debout derrière le comptoir, présente le jour seulement.
+    /// Sans son modèle Meshy : silhouette assise (capsule).
     static void BuildReceptionist(LevelDef L, Vector3 seat)
     {
+        var claire = new GameObject("Claire_Accueil");
+        claire.transform.SetParent(L.props, false);
+        claire.transform.position = seat + new Vector3(-0.75f, 0f, 0.35f);   // à côté du fauteuil, face au comptoir
+        claire.layer = _layerNpc;
+        if (EchoesCharacters.Spawn("Responsable", claire.transform, _layerNpc) != null)
+        {
+            var col = claire.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0, 0.85f, 0); col.height = 1.7f; col.radius = 0.25f;
+            claire.AddComponent<NPCAnimator>();
+            claire.AddComponent<DayPresence>();
+            NonStatic(claire);
+            Vector3 p = claire.transform.position;
+            CaveView(L, "Vue_Accueil_Claire", new Vector3(p.x + 0.4f, L.y, CorrS - 0.4f), p + Vector3.up * 1.2f);   // devant le comptoir
+            return;
+        }
+        Object.DestroyImmediate(claire);
+
         var go = new GameObject("Surveillante_Accueil");
         go.transform.SetParent(L.props, false);
         go.transform.position = seat;

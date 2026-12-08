@@ -26,7 +26,8 @@ public class TimeManager : MonoBehaviour
     public int CurrentHour => _currentHour;
     public float NormalizedTime => _time / dayDurationSeconds; // 0-1 pour le cycle
 
-    private void Start()
+    // Awake (et non Start) : l'heure est prête quand les autres scripts la lisent dans leur Start
+    private void Awake()
     {
         _currentHour = startHour;
         _time = (_currentHour / 24f) * dayDurationSeconds;
@@ -45,6 +46,15 @@ public class TimeManager : MonoBehaviour
             OnHourChanged?.Invoke(_currentHour);
             CheckTimeState();
         }
+    }
+
+    /// Saute directement à une heure (mode dev) en déclenchant jour/nuit si besoin.
+    public void SetHour(int hour)
+    {
+        _time = (Mathf.Repeat(hour, 24f) / 24f) * dayDurationSeconds + 0.01f;
+        _currentHour = hour % 24;
+        OnHourChanged?.Invoke(_currentHour);
+        CheckTimeState();
     }
 
     private void CheckTimeState()

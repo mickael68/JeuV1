@@ -1802,6 +1802,26 @@ public static partial class EchoesMapGenerator
             so.FindProperty("patrolPointsParent").objectReferenceValue = route;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            // Rondes de nuit : le « bûcheron » (Meshy) aux étages 1 à 3 ; Claire, elle, tient l'accueil le jour.
+            // (capsule tant que le modèle ou les animations manquent ; le labyrinthe 0 garde sa capsule)
+            string who = n >= 1 ? "Concierge" : null;
+            var person = who != null ? EchoesCharacters.Spawn(who, staff.transform, _layerNpc) : null;
+            if (person != null)
+            {
+                var col = staff.AddComponent<CapsuleCollider>();
+                col.center = new Vector3(0, 0.88f, 0); col.height = 1.76f; col.radius = 0.3f;
+                staff.AddComponent<NPCAnimator>();
+                if (n == 1)
+                {
+                    Vector3 sp = staff.transform.position;
+                    Vector3 dir = points.Count > 1 ? (points[1] - points[0]) : Vector3.right;
+                    dir.y = 0f; dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.right;
+                    staff.transform.rotation = Quaternion.LookRotation(dir);
+                    CaveView(L, "Vue_Surveillante", sp + dir * 2.6f, sp + Vector3.up * 0.6f);
+                }
+                continue;
+            }
+
             var capsule = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             capsule.name = "Corps";
             capsule.layer = _layerNpc;

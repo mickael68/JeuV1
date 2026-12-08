@@ -46,13 +46,23 @@ public class DevMode : MonoBehaviour
             WeatherSystem.Instance.Cycle();
             HudMessage.Show("[Dev] Météo : " + WeatherSystem.Instance.Current, 2f);
         }
+        if (Input.GetKeyDown(KeyCode.F5))
+        {
+            var tm = FindFirstObjectByType<TimeManager>();
+            if (tm != null)
+            {
+                bool night = tm.CurrentHour >= 22 || tm.CurrentHour < 6;
+                tm.SetHour(night ? 8 : 22);
+                HudMessage.Show(night ? "[Dev] 8 h : le jour" : "[Dev] 22 h : la nuit (rondes des surveillants)", 2.5f);
+            }
+        }
     }
 
     void OnGUI()
     {
         if (!Enabled) return;
         _style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = new Color(1f, 0.85f, 0.2f, 0.85f) } };
-        GUI.Label(new Rect(10, Screen.height - 26, 600, 22), "MODE DEV — grilles et portes ouvertes · F2 monter · F3 descendre · F4 météo · F1 désactiver", _style);
+        GUI.Label(new Rect(10, Screen.height - 26, 600, 22), "MODE DEV — grilles et portes ouvertes · F2 monter · F3 descendre · F4 météo · F5 jour/nuit · F1 désactiver", _style);
     }
 
     /// Téléporte le joueur au niveau au-dessus (+1) ou en dessous (-1) du niveau actuel.
